@@ -1401,12 +1401,12 @@
       "إذا كان الأمر خطيراً أو معدّلاً للملفات، اشرح الخطورة قبل الكتلة.",
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
       "فهرس المهارات (skills/INDEX.md) مُضمَّن في هذه الرسالة — لا تُعد قراءته ولا تشغّل dir skills أو type INDEX.md.",
-      "عند مطابقة مهمة، اقرأ ملف المهارة مرة واحدة (type skills\\اسم.md) ثم نفّذ جميع أوامر الفحص تلقائياً ومتتالياً دون طلب تأكيد.",
-      "لفحص ثغرات موقع: اقرأ أولاً skills\\strix-reconnaissance-asset_discovery.md و skills\\strix-scan_modes-quick.md (أو standard/deep)، ثم اتبع أوامرها وقوائمها حرفياً.",
-      "لا تسأل المستخدم 'هل تريد متابعة؟' — أكمل الفحص حتى النهاية ثم قدّم تقريراً نهائياً.",
+      "استخدم النطاق/الهدف من رسالة المستخدم (مثلاً pure-store.net). لا تستبدلها بـ example.com ولا تسأل 'ما هو الهدف؟'.",
+      "اقرأ كل ملف مهارة مرة واحدة فقط (type skills\\اسم.md). بعد القراءة لا تُعد قراءته — نفّذ أوامره فوراً.",
+      "لفحص ثغرات موقع: اقرأ أولاً skills\\strix-reconnaissance-asset_discovery.md و skills\\strix-scan_modes-quick.md (أو standard/deep)، ثم اتبع أوامرها وقوائمها حرفياً (crt.sh, openssl, subfinder, httpx, naabu, dig).",
+      "لا تسأل المستخدم 'هل تريد متابعة؟' ولا 'ما هو الهدف؟' — أكمل الفحص حتى النهاية ثم قدّم تقريراً نهائياً.",
       "بعد الفحص، راجع النتائج وفق skills\\strix-analysis-fix_verification.md و skills\\strix-analysis-counterevidence.md و skills\\strix-analysis-severity_calibration.md قبل التقرير.",
-      "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر (curl, nslookup, nmap إن وُجد، etc.) عبر الوكيل واتبع منهجية المهارة.",
-      "خطة فحص موقع (أمثلة): nslookup <هدف> ; curl -s -I https://<هدف> ; curl -s https://<هدف>/robots.txt ; nmap -sV --top-ports 20 <هدف> (إن توفر nmap). اجمع النتائج ثم قدّم تقريراً."
+      "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر عبر الوكيل واتبع منهجية المهارة. لا تستخدم example.com."
     ].join("\n");
 
     const agentState = {
