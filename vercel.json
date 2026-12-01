@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/chat.py": {
+    "api/app.py": {
       "maxDuration": 60
-    },
-    "api/pow_solver.py": {
-      "maxDuration": 10
     }
   }
 }

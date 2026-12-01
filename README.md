@@ -26,7 +26,8 @@
 ```
 index.html
 session_default.json
-api/chat.py
+api/app.py            ← نقطة الدخول WSGI (تخدم الواجهة و /api/chat)
+api/chat.py           ← منطق DeepSeek
 api/pow_solver.py
 api/deepseek_pow.wasm
 requirements.txt
@@ -34,7 +35,9 @@ requirements.txt
 vercel.json
 .vercelignore
 ```
-`session.json` و `app.py` و `ask.py` و `env_values.py` مستبعدة عبر `.vercelignore` — لا ترفعها أبداً.
+`session.json` و `app.py` (تطبيق سطح المكتب) و `ask.py` و `env_values.py` مستبعدة عبر `.vercelignore` — لا ترفعها أبداً.
+
+> `api/app.py` مطلوب لأن Vercel الحديث يكتشف إطار Python من `requirements.txt` ويتوقع نقطة دخول واحدة (`app`/`application`). الملف يوجّه `/` إلى `index.html` و`/api/chat` إلى منطق DeepSeek، فلا تعتمد على وضع `/api` القديم.
 
 ### سلوك يشبه المتصفح الحقيقي
 
