@@ -1386,7 +1386,8 @@
       "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
       "إذا كان الأمر خطيراً أو معدّلاً للملفات، اشرح الخطورة قبل الكتلة.",
-      "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر."
+      "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
+      "لديك مكتبة مهارات في مجلد skills/ (انظر INDEX.md). عند مطابقة مهمة، اطلب من الوكيل قراءة الملف (type skills\\اسم.md) قبل التنفيذ."
     ].join("\n");
 
     const agentState = {
@@ -1399,7 +1400,8 @@
       checking: false,
       timer: null,
       autoFeed: true,
-      autoFeedCount: 0
+      autoFeedCount: 0,
+      skillsIndex: ""
     };
     try {
       agentState.url = localStorage.getItem(AGENT_KEYS.url) || AGENT_DEFAULT_URL;
@@ -1868,7 +1870,9 @@
 
       try {
         const apiMessage = agentState.enabled
-          ? AGENT_INSTRUCTION + "\n\nرسالة المستخدم:\n" + text
+          ? AGENT_INSTRUCTION +
+            (agentState.skillsIndex ? "\n\n## فهرس المهارات (skills/INDEX.md)\n" + agentState.skillsIndex : "") +
+            "\n\nرسالة المستخدم:\n" + text
           : text;
         const payload = { message: apiMessage };
         if (chatSessionId) payload.chatSessionId = chatSessionId;
@@ -2500,6 +2504,10 @@
       startAgentPolling();
       checkAgent(false);
     }
+
+    fetch("/skills/INDEX.md").then((r) => (r.ok ? r.text() : "")).then((t) => {
+      agentState.skillsIndex = t || "";
+    }).catch(() => { /* ignore */ });
 
     window.addEventListener("resize", autoResize);
 

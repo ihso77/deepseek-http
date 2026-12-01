@@ -1,0 +1,71 @@
+# Skills Index
+
+- hackerai-code-first-engineering: Audit recurring HackerAI engineering mistakes and development instructions for fixes in APIs, defaults, tooling, and automated checks. Use before adding a codebase workaround to a skill or AGENTS.md, or when asked which instructions could become code. Does not require an instruction audit for every routine edit.
+- hackerai-desktop-qa: Operate and verify HackerAI in the actual native Desktop app through Computer Use, with isolated QA builds, environment identity, findings, downloads, and recovery evidence. Use for Desktop acceptance or preparing an authorized in-app demo.
+- hackerai-retention-analysis: Analyze HackerAI subscriber churn, renewal, and payment recovery, or design a comparison of how a product or model change affects paid retention. Distinguish early experience warnings from mature billing outcomes using aggregate evidence. Not for changing billing or routing, or reading customer conversations.
+- hackerai-test-quality: Write, review, and simplify HackerAI tests by identifying the failures they catch, choosing the right test boundary, and preserving unique regression coverage. Use for test changes, redundant-test audits, and weak or flaky tests; not as a requirement to add tests for every edit.
+- hackerai-user-research: Run privacy-safe HackerAI customer research from an authorized PM question and a PostHog cohort. Use for requests to understand user types, recurring jobs, workflows, friction, value drivers, reasons to pay, or customer avatars from actual HackerAI messages, including top-spender research. Also use when a PM asks how to run, repeat, or interpret the `pm-user-research` Trigger task. Do not use for support investigations, decisions about one person's eligibility or risk, or exporting raw customer content.
+- counterevidence: Closure discipline for security findings — what counts as proof of safety, what does not, and how to record an unresolved candidate instead of silently dropping it
+- fix_verification: How to verify a proposed code fix before shipping it — the ordered gates, what disqualifies a fix, and when to withhold the suggestion instead
+- severity-calibration: Qualitative rubric for what actually deserves high/critical severity, and an acceptance checklist to apply before rating a finding
+- source_aware_discovery: Enumeration discipline for reading code — which locations to keep as separate candidates, which safe siblings prove nothing, and the per-family sweeps that are routinely missed
+- aws: AWS cloud security testing covering IAM misconfigurations, S3 exposure, metadata abuse, and privilege escalation paths
+- azure: Microsoft Azure and Entra security testing covering RBAC, Privileged Identity Management, Conditional Access, service principals, managed identities, Storage SAS, Key Vault, workload escalation, and cross-plane privilege paths
+- gcp: GCP cloud security testing covering IAM misconfigurations, public storage buckets, metadata abuse, and service account privilege escalation
+- kubernetes: Kubernetes cluster security testing - RBAC, API exposure, container escapes, network policies, secrets, and supply chain
+- root-agent: Orchestration layer that coordinates specialized subagents for security assessments
+- source-aware-whitebox: Coordination playbook for source-aware white-box testing with static triage and dynamic validation
+- api_spec_testing: Spec-driven API pentesting — systematically exercise every endpoint from an ingested OpenAPI/Swagger/Postman inventory for authz, injection, and business-logic flaws
+- dependency-cve-scanning: Supply-chain / SCA playbook — scan repository lockfiles for known dependency CVEs and report them with create_dependency_report (no dynamic PoC required)
+- npx-confusion: Test package and executable identity confusion in npx, npm exec, and bunx fallback, plus explicit auto-fetch runners such as pnpm/yarn dlx and deno run npm:, with runner-specific resolution analysis, registry-state controls, reporting gates, and false-positive elimination
+- source-aware-sast: Practical source-aware SAST and AST playbook for opengrep, ast-grep, gitleaks, and trivy fs
+- django: Security testing playbook for Django applications covering ORM injection, middleware gaps, auth/session flaws, and template issues
+- fastapi: Security testing playbook for FastAPI applications covering ASGI, dependency injection, and API vulnerabilities
+- nestjs: Security testing playbook for NestJS applications covering guards, pipes, decorators, module boundaries, and multi-transport auth
+- nextjs: Security testing playbook for Next.js covering App Router, Server Actions, RSC, and Edge runtime vulnerabilities
+- springboot: Security testing playbook for deployed or source-available Spring Boot services, including Spring MVC/WebFlux, Spring Security, REST controllers, Actuator, Spring Data REST, Jackson serialization, SpEL, outbound clients, and session management. Use when Spring Boot runtime or configuration is confirmed; first identify the MVC/WebFlux mode, active security chains, method-security wiring, management exposure, profiles, and resolved dependency versions. Covers authentication, authorization, CSRF/CORS, Actuator exposure, path matching, DTO over-binding, validation, deserialization, SSRF, session controls, and Spring-specific configuration flaws.
+- graphql: GraphQL security testing covering introspection, resolver injection, batching attacks, and authorization bypass
+- oauth: OAuth 2.0 and OIDC flow security testing covering redirect manipulation, token leakage, PKCE bypass, and client misconfiguration
+- asset-discovery: Passive asset and attack-surface discovery via certificate transparency, TLS SAN pivoting, passive DNS, and ASN/IP enumeration to find hosts beyond subdomain brute force
+- infrastructure-lifecycle: Discovery and security analysis of abandoned or ownership-drifted infrastructure trusted by software, firmware, DNS, mail, update systems, packages, scripts, telemetry, and deployed agents
+- deep: Exhaustive security assessment with maximum coverage, depth, and vulnerability chaining
+- diff: Methodology for diff-scoped review of a pull request, commit, or branch — what counts as in scope, how far to follow a change, and what not to report
+- quick: Time-boxed rapid assessment targeting high-impact vulnerabilities
+- standard: Balanced security assessment with systematic methodology and full attack surface coverage
+- active_directory: Active Directory / Kerberos domain testing covering roasting, delegation abuse, AD CS (ESC1-ESC17), NTLM coercion+relay, DACL abuse, and credential dumping
+- auth0: Auth0 tenant security testing covering misconfigured rules/actions, scope escalation, MFA bypass, and cross-application token confusion
+- electron-desktop-apps: Test Electron desktop applications across renderer, preload, IPC, main-process, navigation, custom-protocol, storage, permission, and update trust boundaries; use for packaged Electron apps, ASAR review, web-to-native capability analysis, and Electron-specific exploit chains
+- firebase: Firebase security testing covering Firestore, Storage rules, Realtime Database, Auth, Functions, and client-side trust issues
+- grafana_prometheus: Grafana, Prometheus, Alertmanager and exporter security testing — turning exposed observability into SSRF, credential theft, RCE, and lateral movement into the internal network
+- llm-applications: End-to-end security testing for LLM, RAG, embedding, agent, and model-serving applications. Covers the OWASP Top 10 for LLM Applications 2026 (LLM01-LLM10): prompt injection, sensitive disclosure, excessive agency, supply chain, data/model poisoning, unbounded consumption, misinformation, hidden context exposure, vector weaknesses, and improper output handling. Use for architecture mapping, source review, black-box testing, and complete LLM application assessments.
+- supabase: Supabase security testing covering Row Level Security, PostgREST, Edge Functions, and service key exposure
+- agentic-system-security: Security testing for authorized AI agents and MCP-style tool ecosystems, covering effective authority, tool/resource/prompt inventory, confused-deputy behavior, side-effect authorization, cross-tenant isolation, executable component supply chain, shadow integrations, and repeatable safety regression
+- argument-injection: Test shell-free command argument injection across argv builders and CLI parsers, including option smuggling, response/config-file parsing, argument-boundary reparsing, and Windows Unicode-to-ANSI Best-Fit transformations
+- authentication-jwt: JWT and OIDC security testing covering token forgery, algorithm confusion, and claim manipulation
+- broken-function-level-authorization: BFLA testing for action-level authorization failures across endpoints, admin functions, and API operations
+- browser-security: Browser-internals security testing for browsing-context relationships, postMessage, client-side path traversal, XS-Leaks, service workers, Web Workers, navigation behavior, CSP interactions, caches, and cross-origin state machines
+- business-logic: Business logic testing for workflow bypass, state manipulation, and domain invariant violations
+- csrf: CSRF testing covering token bypass, SameSite cookies, CORS misconfigurations, and state-changing request abuse
+- header-injection: HTTP header injection testing covering CRLF / response splitting, cache poisoning, Host-header confusion, cookie fixation, and proxy / forwarding header smuggling
+- http-request-smuggling: HTTP request smuggling testing covering CL.TE, TE.CL, H2.CL, H2.TE, and HTTP/2 desync techniques with practical detection and exploitation methodology
+- idor: IDOR/BOLA testing for object-level authorization failures and cross-account data access
+- information-disclosure: Information disclosure testing covering error messages, debug endpoints, metadata leakage, and source exposure
+- insecure-deserialization: Insecure deserialization testing for Java, Python, PHP, .NET, Ruby, and Node.js covering gadget chains, type confusion, and safe validation
+- insecure-file-uploads: File upload security testing covering extension bypass, content-type manipulation, and path traversal
+- llm-prompt-injection: Deep testing for OWASP LLM01:2026 prompt injection in LLM, RAG, multimodal, memory, and tool-using applications, including direct/indirect injection, jailbreaks, instruction smuggling, and downstream impact validation. Use llm_applications for full OWASP 2026 LLM01-LLM10 coverage.
+- mass-assignment: Mass assignment testing for unauthorized field binding and privilege escalation via API parameters
+- nosql-injection: NoSQL injection testing covering MongoDB operator injection, authentication bypass, blind extraction, GraphQL variable injection, and Redis/DynamoDB/Elasticsearch/Neo4j-specific attack surfaces
+- open-redirect: Open redirect testing for phishing pivots, OAuth token theft, and allowlist bypass
+- path-traversal-lfi-rfi: Path traversal and file inclusion testing for local/remote file access and code execution
+- prototype-pollution: Client and server prototype pollution testing covering JavaScript object merge bugs, Node.js RCE chains, and filter bypasses
+- query-language-injection: Query-language injection testing for scalar search, filter, selector, and authorization inputs compiled into JSONPath, JMESPath, OData, Lucene, LDAP, Cypher, XPath, or similar expressions. Requires a per-sink four-cell balanced true/false matrix before generic spraying or no-issue closure
+- race-conditions: Race condition testing for TOCTOU bugs, double-spend, and concurrent state manipulation
+- rce: RCE testing covering command injection, deserialization, template injection, and code evaluation
+- semantic-confusion: Cross-component semantic confusion testing for parser differentials, normalization mismatches, email and IDNA identity drift, overloaded fields, lifecycle state drift, internal redirects, protocol translation, and validator-to-sink inconsistencies
+- sql-injection: SQL injection testing covering union, blind, error-based, and ORM bypass techniques
+- ssrf: SSRF testing for cloud metadata access, internal service discovery, and protocol smuggling
+- ssti: Server-side template injection across Jinja / Mako / Velocity / Freemarker / Thymeleaf / Twig / Handlebars / EJS / ERB with engine fingerprinting, sandbox escape, and RCE gadget chains
+- subdomain-takeover: Subdomain takeover testing for dangling DNS records and unclaimed cloud resources
+- weak-password-detection: Weak password detection, credential stuffing, and brute-force testing using common passwords, system-generated credentials, and HTTP fuzzing / NSE brute-force tooling
+- xss: XSS and HTML injection testing covering reflected, stored, DOM-based, and normalization-dependent vectors
+- xxe: XXE testing for external entity injection, file disclosure, and SSRF via XML parsers
