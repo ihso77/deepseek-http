@@ -1,0 +1,80 @@
+# DeepSeek HTTP-only (Vercel)
+
+لا متصفح، لا Playwright — طلبات HTTP مباشرة إلى `chat.deepseek.com` باستخدام جلسة الويب.
+
+## النشر على Vercel
+
+1. سجّل الدخول: `vercel login`، ثم من مجلد المشروع شغّل `vercel` (أول نشر) وبعدها `vercel --prod`.
+   أو ارفع المجلد إلى GitHub واستورد المشروع من لوحة Vercel.
+2. قبل النشر شغّل محلياً `python env_values.py` — سيعطيك سطرين جاهزين للنسخ.
+3. في لوحة Vercel: Project → Settings → Environment Variables، أضف:
+   - `DEEPSEEK_USER_TOKEN` (إلزامي)
+   - `DEEPSEEK_COOKIE` (موصى به)
+4. أعد النشر بعد إضافة المتغيرات: `vercel --prod`.
+
+### الجلسة المدمجة (تلقائية)
+
+ترتيب قراءة الجلسة في `credentials()`:
+
+1. متغيرات البيئة `DEEPSEEK_USER_TOKEN` / `DEEPSEEK_COOKIE` (الأولوية).
+2. `session.json` — محلي فقط، غير مرفوع.
+3. `session_default.json` — نسخة مدمجة تُرفع مع المشروع، وتعمل على Vercel تلقائياً بدون أي إعداد.
+
+لتحديث الجلسة لاحقاً: استبدل محتوى `session_default.json` ثم `git commit` و`git push` (Vercel سيعيد النشر تلقائياً). أبقِ المستودع **خاصاً (Private)** لأنه يحتوي رمز الجلسة.
+
+### الملفات المرفوعة فعلياً
+```
+index.html
+session_default.json
+api/chat.py
+api/pow_solver.py
+api/deepseek_pow.wasm
+requirements.txt
+.python-version
+vercel.json
+.vercelignore
+```
+`session.json` و `app.py` و `ask.py` و `env_values.py` مستبعدة عبر `.vercelignore` — لا ترفعها أبداً.
+
+### سلوك يشبه المتصفح الحقيقي
+
+يرسل الكود ترويسات Chrome كاملة (`sec-ch-ua`، `Sec-Fetch-*`, `Accept-Language`) plus ترويسات عميل DeepSeek نفسها (`x-client-version`، `x-client-platform`، `x-client-locale`، `x-client-bundle-id`، `x-client-timezone-offset`) — وهي مطلوبة فعلياً من الخادم. كما يقوم بزيارة أولى لصفحة المحادثة لالتقاط كوكيز جديدة، ويضيف تأخيرات عشوائية قصيرة بين الخطوات لمحاكاة زمن تصفّح الإنسان.
+
+متغيرات اختيارية لضبط هذا السلوك:
+
+| المتغير | الافتراضي | الغرض |
+|---|---|---|
+| `DEEPSEEK_CLIENT_VERSION` | `2.10.0` | إصدار العميل المرسل للخادم |
+| `DEEPSEEK_CLIENT_LOCALE` | `en_US` | لغة العميل |
+| `DEEPSEEK_TZ_OFFSET` | من timezone الجهاز | إزاحة التوقيت بالدقائق |
+| `DEEPSEEK_ACCEPT_LANGUAGE` | `en-US,en;q=0.9` | ترويسة Accept-Language |
+| `DEEPSEEK_HUMAN_DELAY` | `1` | اضبطه على `0` لتعطيل التأخيرات (للاختبارات) |
+
+> ملاحظة: حركات الماوس أحداث متصفح ولا يمكن إرسالها في طلب HTTP. إن ظهر `CHALLENGE_REQUIRED` مع `provider: hcaptcha` فهذا يعني أن تقييم المخاطر ارتفع (عادةً بسبب طلبات متعددة سريعة)؛ انتظر قليلاً أو أعد تحديث الجلسة من متصفح حقيقي.
+
+### الاستخدام
+
+```
+POST /api/chat
+{"message": "قل مرحبا", "chatSessionId": "اختياري"}
+```
+
+الرد:
+```
+{"answer": "الرد الكامل...", "chatSessionId": "..."}
+```
+
+## محلياً
+
+```
+python ask.py "قل مرحبا"
+```
+
+يقرأ `session.json` تلقائياً. حدّث الملف عند انتهاء الجلسة.
+
+## ملاحظات مهمة
+
+- تعتمد الطريقة على جلسة ويب DeepSeek، وليس مفتاح API الرسمي. إذا انتهت الجلسة (`INVALID_TOKEN`) حدّث `session.json` أو المتغيرات.
+- قد تحجب CloudFront/WAF عناوين IP الخاصة بـ Vercel (403). الخطة الموثوقة هي مفتاح API الرسمي من `api.deepseek.com`.
+- `maxDuration` مضبوط على 60 ثانية؛ خطة Hobby قد تقيّد التنفيذ إلى ~10 ثوانٍ.
+- حل PoW يستخدم ملف WASM الخاص بـ DeepSeek عبر `wasmtime` (موجود في `requirements.txt`)؛ لا يحتاج متصفحاً.

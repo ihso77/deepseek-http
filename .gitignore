@@ -1,0 +1,10 @@
+# أبداً لا ترفع بيانات الجلسة (تحتوي الرمز)
+session.json
+
+# محلي فقط
+env_values.py
+run.bat
+__pycache__/
+*.pyc
+.vercel/
+.node_modules/

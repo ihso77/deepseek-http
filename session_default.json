@@ -1,0 +1,68 @@
+{
+  "cookies": [
+    {
+      "name": "smidV2",
+      "value": "20260819205856a854bd82d20110bca6e050417fe4df600073dd7c9fd30d9a0",
+      "domain": "chat.deepseek.com",
+      "path": "/",
+      "expires": 1821718736,
+      "secure": false,
+      "httpOnly": false
+    },
+    {
+      "name": "ds_cookie_preference",
+      "value": "%257B%2522level%2522%253A%2522all%2522%257D",
+      "domain": ".deepseek.com",
+      "path": "/",
+      "expires": 1819027914,
+      "secure": false,
+      "httpOnly": false
+    },
+    {
+      "name": ".thumbcache_6b2e5483f9d858d7c661c5e276b6a6ae",
+      "value": "pSnddd55wqZWALFtpYROxfv4rXOGJXY8CgNRiV0E11kf1jj2I/CtMaJP8KQYds9rAiIAl48ByusyTE9bh+4RYA%3D%3D",
+      "domain": "chat.deepseek.com",
+      "path": "/",
+      "expires": 1830254293,
+      "secure": false,
+      "httpOnly": false
+    },
+    {
+      "name": "ds_session_id",
+      "value": "ab25d46f458444baa6189bde5a71becf",
+      "domain": "chat.deepseek.com",
+      "path": "/",
+      "secure": true,
+      "httpOnly": true,
+      "sameSite": "Strict"
+    }
+  ],
+  "localStorage": {
+    "userToken": "{\"value\":\"jSSYDlkopR39QmFwA7TZRtyJcObepFDyFwjBe7gByqbE9S5wW08C3EKreRtR2nfv\",\"__version\":\"0\"}",
+    "smidV2": "20260819205856a854bd82d20110bca6e050417fe4df600073dd7c9fd30d9a0",
+    "settingsJwt": "{\"value\":{\"ownerHash\":\"78b4db3f7b3aa\",\"jwt\":\"eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..Aqhj5Mmi6tK9Lnq9.w747aAtHVYZ_YiI2uRP1YlS2lG6Q_rfYOwCxyr10o2MI3VBP2e-v9ffygpbXhO63Rm_S9SWNuCVetVgKM063QeF1FQtiXlIDaHahKFXVi8oc0ZycO5PGZxURbbA9wDP5hd5jDYC6KV9Hr8eXxeAeXqmfZg0icrgW-jkSggz8cUk0ezVUC7WTAXqVRodMGOwFGeDUarkpeK_NRPQ6JYjrrtmwrRRFxeSKC59Af6P1pYopuoI_kRl_5p8vmPm6xhqcyuDTb75kxQ.6cWXUcNkEKpxT5Fo79PQmw\"},\"__version\":\"0\"}",
+    "__appKit_userInfo": "{\"value\":{\"id\":\"247ef45f-4db0-47bc-8f74-14cedc43bd72\"},\"__version\":\"0\"}",
+    "__appKit_@deepseek/chat_lastSessionValue": "{\"value\":{\"userIsMuted\":false,\"userMuteUntil\":0,\"loginMethod\":\"code\",\"siderCollapsed\":false,\"userMuteUserId\":\"247ef45f-4db0-47bc-8f74-14cedc43bd72\"},\"__version\":\"0\"}",
+    "__tea_cache_tokens_20006317": "{\"web_id\":\"7675788328175728909\",\"user_unique_id\":\"247ef45f-4db0-47bc-8f74-14cedc43bd72\",\"timestamp\":1795694290688,\"_type_\":\"default\"}",
+    "__tea_cache_first_20006317": "1",
+    "deepseek-device-id:chat": "bb05c589-c3bc-4f90-af3d-5ed6ab9a25cc",
+    "hif_dliq_cached": "\"4XhR0TvMpvtBqows3YxMqZHxfQfyZGoHyZMmGFvTq5tl1Hv2LaIkzRw=.d38NTGX5q6prXF3+\"",
+    "hif_leim_cached": "\"IzoO9td81YlFjPiR1Bl4eFVAo4JrmFKixatg+cw/3YMQD3MyxAkI5bA=.wQqy+oIxL88086SO\"",
+    "aws_waf_referrer": "{\"referrer\":\"https://www.google.com/\"}",
+    "aws_waf_token_challenge_attempts": "{\"attempts\":1,\"lastAttemptTimestamp\":1787158734819}",
+    "awswaf_token_refresh_timestamp": "1787158735444",
+    ".thumbcache_6b2e5483f9d858d7c661c5e276b6a6ae": "pSnddd55wqZWALFtpYROxfv4rXOGJXY8CgNRiV0E11kf1jj2I/CtMaJP8KQYds9rAiIAl48ByusyTE9bh+4RYA==",
+    "__appKit_@deepseek/chat_localePreference": "{\"value\":\"en_US\",\"__version\":\"0\"}",
+    "__appKit_@deepseek/chat_themePreference": "{\"value\":\"dark\",\"__version\":\"0\"}",
+    "closeUnsafeEnvWarn": "{\"value\":false,\"__version\":\"0\"}",
+    "searchEnabled": "{\"value\":true,\"__version\":\"0\"}",
+    "thinkingEnabled": "{\"value\":true,\"__version\":\"2\"}",
+    "configurableBannerShownKeys": "{\"value\":[\"model_merged_banner_v1\"],\"__version\":\"0\"}",
+    "quotaAlertShownKeys": "{\"value\":[{\"userId\":\"247ef45f-4db0-47bc-8f74-14cedc43bd72\",\"keys\":[]},{\"userId\":\"c12c8843-764d-45b8-ba44-9b403ed06b83\",\"keys\":[]}],\"__version\":\"0\"}"
+  },
+  "sessionStorage": {
+    "__darkreader__wasEnabledForHost": "false",
+    "__tea_session_id_20006317": "{\"sessionId\":\"96ab1d9d-2153-4445-baac-694f4a086c3d\",\"timestamp\":1795613144010}",
+    "phantom.contentScript.providerInjectionOptions.v3": "{\"hideProvidersArray\":false,\"dontOverrideWindowEthereum\":false}"
+  }
+}

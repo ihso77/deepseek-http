@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>واجهة DeepSeek</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c2230;
+      --border: #2a303c;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #4d8dff;
+      --accent-2: #6ea8ff;
+      --user: #243447;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .brand .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .status { font-size: 12px; color: var(--muted); }
+    .status.online { color: #3fb950; }
+    button.clear {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 12px; cursor: pointer; font-size: 13px;
+    }
+    button.clear:hover { color: var(--text); border-color: var(--accent); }
+
+    main { flex: 1; overflow-y: auto; padding: 24px 16px; }
+    .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .msg { display: flex; gap: 12px; align-items: flex-start; }
+    .msg.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 14px; font-weight: 700;
+      background: var(--accent); color: #fff;
+    }
+    .msg.user .avatar { background: var(--user); color: var(--accent-2); }
+    .bubble {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px; line-height: 1.85;
+      white-space: pre-wrap; word-break: break-word; max-width: calc(100% - 46px);
+      font-size: 15px;
+    }
+    .msg.user .bubble { background: var(--user); border-color: transparent; }
+    .bubble.error { border-color: var(--danger); color: var(--danger); }
+    .bubble code {
+      background: #0b0f14; padding: 2px 6px; border-radius: 5px;
+      font-family: Consolas, monospace; font-size: 13px;
+    }
+    .bubble pre {
+      background: #0b0f14; padding: 12px; border-radius: 8px; overflow-x: auto;
+      direction: ltr; text-align: left;
+    }
+    .typing span {
+      display: inline-block; width: 7px; height: 7px; margin: 0 2px;
+      border-radius: 50%; background: var(--muted);
+      animation: blink 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
+
+    footer {
+      border-top: 1px solid var(--border); background: var(--panel);
+      padding: 12px 16px 16px; flex-shrink: 0;
+    }
+    .composer {
+      max-width: 820px; margin: 0 auto; display: flex; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 8px;
+    }
+    .composer:focus-within { border-color: var(--accent); }
+    textarea {
+      flex: 1; resize: none; border: 0; outline: 0; background: transparent;
+      color: var(--text); font: inherit; font-size: 15px; line-height: 1.6;
+      padding: 8px 10px; max-height: 160px; direction: rtl;
+    }
+    textarea::placeholder { color: var(--muted); }
+    button.send {
+      width: 46px; height: 46px; border-radius: 11px; border: 0;
+      background: var(--accent); color: #fff; cursor: pointer;
+      font-size: 20px; flex-shrink: 0;
+    }
+    button.send:disabled { opacity: .45; cursor: not-allowed; }
+    .hint { max-width: 820px; margin: 8px auto 0; font-size: 11px; color: var(--muted); text-align: center; }
+    @media (max-width: 600px) { header { padding: 10px 12px; } .status { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> واجهة DeepSeek</div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="status" id="status">جاهز</span>
+      <button class="clear" id="clearBtn">مسح المحادثة</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap" id="chat">
+      <div class="msg">
+        <div class="avatar">D</div>
+        <div class="bubble">أهلاً! أرسل رسالة للبدء.</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا... (Enter للإرسال)"></textarea>
+      <button class="send" id="sendBtn" title="إرسال">&#8592;</button>
+    </div>
+    <div class="hint">الطلبات تُرسل إلى <code>/api/chat</code> — الجلسة تُحفظ تلقائياً أثناء المحادثة</div>
+  </footer>
+
+  <script>
+    const chatEl = document.getElementById('chat');
+    const mainEl = document.getElementById('main');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusEl = document.getElementById('status');
+
+    let chatSessionId = '';
+    let busy = false;
+
+    function scrollBottom() { mainEl.scrollTop = mainEl.scrollHeight; }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function format(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/```([\s\S]*?)```/g, (_, code) => '<pre><code>' + code.trim() + '</code></pre>');
+      safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      return safe;
+    }
+
+    function addMessage(role, text, isError = false) {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (role === 'user' ? 'user' : 'assistant');
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? 'أ' : 'D';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble' + (isError ? ' error' : '');
+      bubble.innerHTML = format(text);
+      wrap.append(avatar, bubble);
+      chatEl.appendChild(wrap);
+      scrollBottom();
+      return bubble;
+    }
+
+    async function send() {
+      const text = inputEl.value.trim();
+      if (!text || busy) return;
+
+      busy = true;
+      sendBtn.disabled = true;
+      statusEl.textContent = '...يرسل';
+      statusEl.classList.remove('online');
+      inputEl.value = '';
+      inputEl.style.height = 'auto';
+      addMessage('user', text);
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble typing';
+      bubble.innerHTML = '<span></span><span></span><span></span>';
+      const thinking = document.createElement('div');
+      thinking.className = 'msg assistant';
+      const av = document.createElement('div');
+      av.className = 'avatar'; av.textContent = 'D';
+      thinking.append(av, bubble);
+      chatEl.appendChild(thinking);
+      scrollBottom();
+
+      try {
+        const body = { message: text };
+        if (chatSessionId) body.chatSessionId = chatSessionId;
+
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+
+        thinking.remove();
+        if (!res.ok || data.error) {
+          addMessage('assistant', 'خطأ: ' + (data.error || ('حالة الاستجابة ' + res.status)), true);
+          statusEl.textContent = 'خطأ';
+        } else {
+          addMessage('assistant', data.answer || '(بدون رد)');
+          if (data.chatSessionId) chatSessionId = data.chatSessionId;
+          statusEl.textContent = 'متصل';
+          statusEl.classList.add('online');
+        }
+      } catch (err) {
+        thinking.remove();
+        addMessage('assistant', 'تعذر الاتصال: ' + err.message, true);
+        statusEl.textContent = 'غير متصل';
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+        scrollBottom();
+      }
+    }
+
+    sendBtn.addEventListener('click', send);
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    inputEl.addEventListener('input', () => {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+    });
+    clearBtn.addEventListener('click', () => {
+      chatEl.innerHTML = '';
+      chatSessionId = '';
+      addMessage('assistant', 'تم مسح المحادثة. أرسل رسالة للبدء.');
+      statusEl.textContent = 'جاهز';
+      statusEl.classList.remove('online');
+    });
+  </script>
+</body>
+</html>
