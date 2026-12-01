@@ -1400,7 +1400,7 @@
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
       "إذا كان الأمر خطيراً أو معدّلاً للملفات، اشرح الخطورة قبل الكتلة.",
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
-      "لديك مكتبة مهارات في مجلد skills/ (انظر INDEX.md). عند مطابقة مهمة، اطلب من الوكيل قراءة الملف (type skills\\اسم.md) قبل التنفيذ."
+      "فهرس المهارات (skills/INDEX.md) مُضمَّن في هذه الرسالة — لا تُعد قراءته. عند مطابقة مهمة، اختر المهارة (type skills\\اسم.md) ونفّذ الأوامر فوراً. عند طلب فحص ثغرات، ابدأ فوراً بالأوامر (curl, nslookup, nmap إن وُجد، etc.) عبر الوكيل."
     ].join("\n");
 
     const agentState = {
@@ -1891,7 +1891,7 @@
 
       try {
         const skillsBlock = agentState.skillsIndex
-          ? "\n\n## فهرس المهارات (skills/INDEX.md)\n" + agentState.skillsIndex
+          ? "\n\n## فهرس المهارات (skills/INDEX.md) — مُضمَّن، لا تُعد قراءته\n" + agentState.skillsIndex
           : "";
         const apiMessage = agentState.enabled
           ? AGENT_INSTRUCTION + skillsBlock + "\n\nرسالة المستخدم:\n" + text
