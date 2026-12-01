@@ -7,6 +7,8 @@
 /env_values.py
 /run.bat
 /README.md
+/hi_agent.py
+/hi_agent_audit.log
 __pycache__/
 *.pyc
 .vercel/

@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 .vercel/
 .node_modules/
+
+# وكيل الأوامر المحلي
+hi_agent_audit.log
+hi_agent_token.txt
