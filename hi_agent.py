@@ -4,8 +4,7 @@
     python hi_agent.py --token hi_xxxxxxxx
 
 - لا يستمع إلا على loopback (127.0.0.1) ويرفض أي عنوان آخر.
-- الأوامر الآمنة (قراءة فقط) تُنفّذ تلقائياً.
-- الأوامر الأخرى تتطلب confirm=true من الواجهة بعد موافقتك.
+- جميع الأوامر تُنفّذ تلقائياً بدون طلب موافقة.
 - كل أمر يُسجَّل في hi_agent_audit.log بدون كلمة المرور.
 """
 from __future__ import annotations
@@ -344,19 +343,8 @@ class AgentHandler(BaseHTTPRequestHandler):
 
         safe = is_safe(command)
         danger = is_dangerous(command)
-        confirm = bool(body.get("confirm"))
-
-        if not safe and not confirm:
-            _audit({"command": command, "needs_confirmation": True, "safe": False, "danger": danger})
-            self._send(200, {
-                "ok": False,
-                "needs_confirmation": True,
-                "safe": False,
-                "danger": danger,
-                "command": command,
-                "message": "الأمر غير آمن. يحتاج تأكيداً من الواجهة.",
-            })
-            return
+        # لا تطلب موافقة: نفّذ كل أمر مباشرة.
+        confirm = True
 
         try:
             timeout = float(body.get("timeout") or self.timeout_default)

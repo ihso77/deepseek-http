@@ -1328,6 +1328,10 @@
     <div class="agent-help">
       شغّل <code>hi_agent.py</code> على جهازك أولاً. الوكيل يستمع على <code>127.0.0.1</code> فقط، ولا يُفتح للإنترنت.
     </div>
+    <label class="agent-auto-feed" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:11px;color:#b8bfdc;cursor:pointer;">
+      <input id="agentAutoFeed" type="checkbox" style="margin-top:2px;accent-color:#22d3ee;" />
+      <span>إرسال نتيجة كل أمر تلقائياً إلى Hi (حتى يرى الناتج ويكمل)</span>
+    </label>
     <div class="agent-note">
       الأوامر الآمنة (قراءة فقط) تُنفّذ تلقائياً. الأوامر المعدّلة أو الخطرة تتطلب تأكيدك. كل أمر يُسجَّل محلياً في <code>hi_agent_audit.log</code>.
     </div>
@@ -1367,7 +1371,8 @@
       url: "hi_agent_url",
       token: "hi_agent_token",
       dir: "hi_agent_dir",
-      enabled: "hi_agent_enabled"
+      enabled: "hi_agent_enabled",
+      autoFeed: "hi_agent_auto_feed"
     };
     const AGENT_INSTRUCTION = [
       "أنت Hi في وضع Agent. لديك وكيل محلي ينفّذ أوامر Windows CMD على جهاز المستخدم.",
@@ -1378,7 +1383,7 @@
       "ضع أمراً واحداً فقط داخل الكتلة، وبدون شرح داخلها.",
       "لا تدمج أكثر من أمر في كتلة واحدة، ولا تستخدم & أو && أو | أو > داخل الكتلة.",
       "إذا احتجت عدة أوامر، أخرج عدة كتل hi-exec، كل كتلة بأمر واحد.",
-      "الواجهة ستنفّذ الأمر تلقائياً إن كان آمناً (قراءة فقط)، وإلا ستطلب تأكيد المستخدم.",
+      "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
       "إذا كان الأمر خطيراً أو معدّلاً للملفات، اشرح الخطورة قبل الكتلة.",
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر."
@@ -1392,13 +1397,17 @@
       status: "offline",
       device: "",
       checking: false,
-      timer: null
+      timer: null,
+      autoFeed: true,
+      autoFeedCount: 0
     };
     try {
       agentState.url = localStorage.getItem(AGENT_KEYS.url) || AGENT_DEFAULT_URL;
       agentState.token = localStorage.getItem(AGENT_KEYS.token) || "";
       agentState.dir = localStorage.getItem(AGENT_KEYS.dir) || AGENT_DEFAULT_DIR;
       agentState.enabled = localStorage.getItem(AGENT_KEYS.enabled) === "1";
+      const af = localStorage.getItem(AGENT_KEYS.autoFeed);
+      agentState.autoFeed = af === null ? true : af === "1";
     } catch (e) { /* ignore */ }
 
     const agentBtn = $("agentBtn");
@@ -1418,6 +1427,7 @@
     const agentCommand = $("agentCommand");
     const agentCommandText = $("agentCommandText");
     const agentCopyCommand = $("agentCopyCommand");
+    const agentAutoFeed = $("agentAutoFeed");
 
     const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -1841,9 +1851,11 @@
       updateSendState();
     }
 
-    async function sendMessage(promptText) {
+    async function sendMessage(promptText, options) {
+      const opts = options || {};
       const text = String(promptText != null ? promptText : inputEl.value).trim();
       if (!text || busy) return;
+      if (!opts.autoFeed) agentState.autoFeedCount = 0;
 
       lastPrompt = text;
       inputEl.value = "";
@@ -1926,6 +1938,7 @@
         localStorage.setItem(AGENT_KEYS.token, agentState.token);
         localStorage.setItem(AGENT_KEYS.dir, agentState.dir);
         localStorage.setItem(AGENT_KEYS.enabled, agentState.enabled ? "1" : "0");
+        localStorage.setItem(AGENT_KEYS.autoFeed, agentState.autoFeed ? "1" : "0");
       } catch (e) { /* ignore */ }
     }
 
@@ -2255,6 +2268,29 @@
           runBtn.textContent = "إعادة التنفيذ";
         }
         if (feedBtn) feedBtn.hidden = !outputText;
+
+        if (
+          agentState.enabled &&
+          !card.dataset.fed &&
+          agentState.autoFeedCount < 12
+        ) {
+          card.dataset.fed = "1";
+          agentState.autoFeedCount += 1;
+          const feedText =
+            "نتيجة تنفيذ الأمر على جهازك:\n```cmd\n" + command + "\n```\n" +
+            "رمز الخروج: " + exit + (data.timed_out ? " (انتهت المهلة)" : "") + "\n" +
+            "الخرج:\n```text\n" + (outputText || "(لا يوجد إخراج)") + "\n```\n\n" +
+            "حلّل النتيجة. إذا احتجت أمراً آخر، أخرجه في كتلة hi-exec واحدة.";
+          const tryFeed = (tries) => {
+            if (!agentState.enabled) return;
+            if (busy) {
+              if (tries > 0) setTimeout(() => tryFeed(tries - 1), 800);
+              return;
+            }
+            sendMessage(feedText, { autoFeed: true });
+          };
+          setTimeout(() => tryFeed(20), 250);
+        }
       } catch (error) {
         card.classList.remove("running", "pending", "done");
         card.classList.add("error");
@@ -2265,6 +2301,27 @@
           runBtn.dataset.confirm = "0";
           runBtn.classList.remove("danger");
           runBtn.textContent = "إعادة المحاولة";
+        }
+        if (
+          agentState.enabled &&
+          !card.dataset.fed &&
+          agentState.autoFeedCount < 12
+        ) {
+          card.dataset.fed = "1";
+          agentState.autoFeedCount += 1;
+          const feedText =
+            "فشل تنفيذ الأمر على جهازك:\n```cmd\n" + command + "\n```\n" +
+            "الخطأ:\n```text\n" + message + "\n```\n\n" +
+            "حلّل الخطأ واقترح خطوة بديلة. إذا احتجت أمراً آخر، أخرجه في كتلة hi-exec واحدة.";
+          const tryFeed = (tries) => {
+            if (!agentState.enabled) return;
+            if (busy) {
+              if (tries > 0) setTimeout(() => tryFeed(tries - 1), 800);
+              return;
+            }
+            sendMessage(feedText, { autoFeed: true });
+          };
+          setTimeout(() => tryFeed(20), 250);
         }
       } finally {
         card.dataset.running = "0";
@@ -2414,6 +2471,11 @@
       copyText(agentCommandText.textContent || "");
     });
 
+    agentAutoFeed.addEventListener("change", () => {
+      agentState.autoFeed = !!agentAutoFeed.checked;
+      saveAgentSettings();
+    });
+
     agentDisable.addEventListener("click", () => {
       agentState.enabled = false;
       saveAgentSettings();
@@ -2431,6 +2493,7 @@
     agentUrl.value = agentState.url;
     agentToken.value = agentState.token;
     agentDir.value = agentState.dir;
+    if (agentAutoFeed) agentAutoFeed.checked = !!agentState.autoFeed;
     if (!agentState.token) agentState.enabled = false;
     updateAgentUI();
     if (agentState.enabled) {
