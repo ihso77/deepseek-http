@@ -108,6 +108,7 @@ POST /api/chat
 جميع الأوامر تُنفَّذ تلقائياً بدون طلب موافقة، بما فيها `del`, `format`, `shutdown`, `reg`, `powershell`, `taskkill`, `move`, `copy`، وأي أمر يحتوي `&` أو `|` أو `>`.
 
 > Hi قد يقترح أكثر من أمر؛ كل أمر يظهر في بطاقة مستقلة وينفّذ تلقائياً. النتيجة تُرسل إلى Hi تلقائياً لمواصلة المحادثة.
+> الفحص (scan) يعمل في وضع **deep** (تعمّق): يقسم العمل إلى خطوات مرتبة (recon → headers → pages → params → XSS → SQLi → SSRF → IDOR → auth → report) ويستخدم مكتبة المهارات (skills/) (asset-discovery, deep scan mode, XSS, SQLi, SSRF, IDOR, ...).
 
 ### الأمان
 
