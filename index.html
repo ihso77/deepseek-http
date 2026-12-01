@@ -1990,12 +1990,20 @@
         });
         if (!response.ok) {
           let detail = "";
+          let blockedOrigin = "";
           try {
             const data = await response.json();
             detail = data && data.error ? data.error : "";
+            blockedOrigin = data && data.origin ? String(data.origin) : "";
           } catch (e) { /* ignore */ }
           if (response.status === 401) throw new Error("الرمز السري غير صحيح");
-          if (response.status === 403) throw new Error("هذا الموقع غير مسموح في الوكيل");
+          if (response.status === 403) {
+            throw new Error(
+              blockedOrigin
+                ? "هذا الموقع غير مسموح في الوكيل: " + blockedOrigin + " — أعد تشغيل الوكيل بالنسخة المحدّثة"
+                : "هذا الموقع غير مسموح في الوكيل"
+            );
+          }
           throw new Error(detail || ("HTTP " + response.status));
         }
         const data = await response.json();

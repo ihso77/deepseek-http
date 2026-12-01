@@ -25,6 +25,7 @@ import uuid
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -41,6 +42,8 @@ MAX_OUTPUT = 20000
 AUDIT_PATH = Path(__file__).resolve().with_name("hi_agent_audit.log")
 
 # النطاقات المسموح لها بالاتصال بالوكيل (CORS).
+# أي نطاق *.vercel.app مسموح أيضاً (روابط النشر تتغير مع كل نشر)،
+# والحماية الفعلية هي الرمز السري + الاستماع على loopback فقط.
 ALLOWED_ORIGINS = {
     "https://deepseek-http-git-main-piohio309j-6255s-projects.vercel.app",
     "http://127.0.0.1:8765",
@@ -222,12 +225,21 @@ class AgentHandler(BaseHTTPRequestHandler):
         sys.stderr.write("[agent] " + (fmt % args) + "\n")
 
     def _origin_ok(self) -> bool:
-        origin = self.headers.get("Origin")
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
         if not origin:
             return True  # curl / أدوات محلية
         if origin in self.allowed_origins:
             return True
-        return origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")
+        try:
+            parts = urlsplit(origin)
+        except ValueError:
+            return False
+        host = (parts.hostname or "").lower()
+        if parts.scheme == "https" and (host == "vercel.app" or host.endswith(".vercel.app")):
+            return True
+        if parts.scheme in ("http", "https") and host in ("127.0.0.1", "localhost", "::1"):
+            return True
+        return False
 
     def _cors(self) -> None:
         origin = self.headers.get("Origin")
@@ -257,7 +269,10 @@ class AgentHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):  # noqa: N802
         if not self._origin_ok():
-            self._send(403, {"error": "origin not allowed"})
+            self._send(403, {
+                "error": "origin not allowed",
+                "origin": self.headers.get("Origin", ""),
+            })
             return
         self.send_response(204)
         self._cors()
@@ -272,7 +287,10 @@ class AgentHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802
         if not self._origin_ok():
-            self._send(403, {"error": "origin not allowed"})
+            self._send(403, {
+                "error": "origin not allowed",
+                "origin": self.headers.get("Origin", ""),
+            })
             return
         if self.path.split("?", 1)[0] != "/status":
             self._send(404, {"error": "not found"})
@@ -292,7 +310,10 @@ class AgentHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         if not self._origin_ok():
-            self._send(403, {"error": "origin not allowed"})
+            self._send(403, {
+                "error": "origin not allowed",
+                "origin": self.headers.get("Origin", ""),
+            })
             return
         if self.path.split("?", 1)[0] != "/exec":
             self._send(404, {"error": "not found"})
