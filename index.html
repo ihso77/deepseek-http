@@ -466,6 +466,27 @@
       background: linear-gradient(160deg, rgba(60, 20, 32, 0.7), rgba(24, 10, 16, 0.9));
       color: #fecdd3;
     }
+    .bubble.error .retry-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.14);
+      color: #fecdd3;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .bubble.error .retry-btn:hover {
+      background: rgba(251, 113, 133, 0.26);
+      border-color: rgba(251, 113, 133, 0.7);
+      transform: translateY(-1px);
+    }
+    .bubble.error .retry-btn svg { width: 14px; height: 14px; }
 
     .msg-actions {
       display: flex;
@@ -1331,6 +1352,21 @@
       return { msg, bubble };
     }
 
+    function addRetryAction(bubble, msg) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "retry-btn";
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>' +
+        "إعادة المحاولة";
+      btn.addEventListener("click", () => {
+        const prompt = lastPrompt;
+        msg.remove();
+        if (prompt && !busy) sendMessage(prompt);
+      });
+      bubble.appendChild(btn);
+    }
+
     function addTyping() {
       const msg = document.createElement("div");
       msg.className = "msg assistant";
@@ -1427,7 +1463,8 @@
 
         if (!response.ok || data.error) {
           const message = (data && data.error) || "فشل الطلب (رمز " + response.status + ")";
-          addMessage("assistant", "**تعذّر إكمال الطلب**\n\n" + message, { error: true });
+          const failed = addMessage("assistant", "**تعذّر إكمال الطلب**\n\n" + message, { error: true });
+          addRetryAction(failed.bubble, failed.msg);
           setStatus("خطأ", "error");
           return;
         }
@@ -1441,7 +1478,8 @@
         setStatus("متصل", "online");
       } catch (error) {
         typing.remove();
-        addMessage("assistant", "**تعذّر الاتصال بالخادم**\n\n" + (error && error.message ? error.message : "حاول مرة أخرى"), { error: true });
+        const failed = addMessage("assistant", "**تعذّر الاتصال بالخادم**\n\n" + (error && error.message ? error.message : "حاول مرة أخرى"), { error: true });
+        addRetryAction(failed.bubble, failed.msg);
         setStatus("غير متصل", "error");
       } finally {
         setBusy(false);

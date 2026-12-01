@@ -17,6 +17,7 @@ import json
 import os
 import random
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -48,6 +49,10 @@ DEFAULT_MODEL = "deepseek_chat"
 TIMEOUT = int(os.environ.get("DEEPSEEK_TIMEOUT", "55"))
 COMPLETION_PATH = "/api/v0/chat/completion"
 HUMAN_DELAY = os.environ.get("DEEPSEEK_HUMAN_DELAY", "1") != "0"
+CHALLENGE_RETRIES = max(0, int(os.environ.get("DEEPSEEK_CHALLENGE_RETRIES", "2")))
+CHALLENGE_WAIT = max(0.0, float(os.environ.get("DEEPSEEK_CHALLENGE_WAIT", "4")))
+MIN_REQUEST_GAP = max(0.0, float(os.environ.get("DEEPSEEK_MIN_GAP", "2.5")))
+TOTAL_BUDGET = max(10.0, float(os.environ.get("DEEPSEEK_TOTAL_BUDGET", "52")))
 
 # تأخيرات قصيرة تحاكي زمن تفكير/تنقّل الإنسان بين الخطوات (بالثواني).
 _PAUSES = {
@@ -59,6 +64,41 @@ _PAUSES = {
 
 class DeepSeekError(Exception):
     """User-facing error, never contains the token."""
+
+
+class _ChallengeRequired(DeepSeekError):
+    """Internal: DeepSeek طلب تحققاً بشرياً. يُعاد المحاولة تلقائياً ولا يظهر للمستخدم."""
+
+
+CHALLENGE_CODES = {40303}
+CHALLENGE_MARKERS = ("challenge_required", "hcaptcha", "captcha", "challenge required")
+
+
+def _has_challenge_marker(*values) -> bool:
+    """هل تحتوي أي قيمة على إشارة تحقق بشري؟"""
+    for value in values:
+        text = str(value or "").lower()
+        if text and any(marker in text for marker in CHALLENGE_MARKERS):
+            return True
+    return False
+
+
+def _is_challenge_payload(root) -> bool:
+    """كشف رد التحقق البشري قبل تحويله لخطأ نهائي."""
+    if not isinstance(root, dict):
+        return False
+    if root.get("code") in CHALLENGE_CODES or root.get("biz_code") in CHALLENGE_CODES:
+        return True
+    data = root.get("data") if isinstance(root.get("data"), dict) else {}
+    return _has_challenge_marker(
+        root.get("msg"),
+        root.get("biz_msg"),
+        data.get("biz_code"),
+        data.get("biz_msg"),
+        data.get("provider"),
+        (data.get("biz_data") or {}).get("biz_msg")
+        if isinstance(data.get("biz_data"), dict) else "",
+    )
 
 
 # ————————————————————— إعداد الجلسة —————————————————————
@@ -134,6 +174,18 @@ def _human_pause(stage: str) -> None:
 
 _session_cookies: dict[str, str] = {}
 _warmed = False
+_request_lock = threading.Lock()
+_last_request_at = [0.0]
+
+
+def _throttle() -> None:
+    """فرض فاصل زمني بين الطلبات حتى لا تبدو كبوت سريع."""
+    if MIN_REQUEST_GAP <= 0:
+        return
+    elapsed = time.monotonic() - _last_request_at[0]
+    if elapsed < MIN_REQUEST_GAP:
+        time.sleep(MIN_REQUEST_GAP - elapsed)
+    _last_request_at[0] = time.monotonic()
 
 
 def _client_headers() -> dict:
@@ -227,9 +279,18 @@ def _request(path, payload=None, extra_headers=None, stream=False, auth=True, na
         BASE + path, data=data, headers=headers,
         method="POST" if data is not None else "GET",
     )
+    _throttle()
     try:
         return urllib.request.urlopen(req, timeout=TIMEOUT)
     except urllib.error.HTTPError as exc:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            body = ""
+        if exc.code == 429 or _has_challenge_marker(body):
+            # حماية مؤقتة من DeepSeek: تُعالج بإعادة محاولة هادئة لا برسالة خطأ.
+            raise _ChallengeRequired("http %s" % exc.code) from None
         if exc.code == 403:
             raise DeepSeekError(
                 "DeepSeek رفض الطلب (403): غالباً عنوان IP الخاص بالاستضافة محجوب "
@@ -260,6 +321,14 @@ def _warm_up() -> None:
     _human_pause("warmup")
 
 
+def _refresh_session_cookies() -> None:
+    """زيارة جديدة للصفحة لجلب كوكيز حديثة بعد تحقق مؤقت."""
+    global _warmed
+    _warmed = False
+    _session_cookies.clear()
+    _warm_up()
+
+
 def _json_body(resp) -> dict:
     raw = _read_body(resp)
     stripped = raw.lstrip()[:1]
@@ -277,9 +346,13 @@ def _json_body(resp) -> dict:
 
 def _biz(root: dict, operation: str) -> dict:
     """Unwrap data.biz_data and raise on code/biz_code errors."""
+    if _is_challenge_payload(root):
+        raise _ChallengeRequired("challenge in " + operation)
     code = root.get("code")
     if code is not None and code != 0:
         msg = str(root.get("msg") or "خطأ غير معروف")
+        if _has_challenge_marker(msg):
+            raise _ChallengeRequired("challenge in " + operation)
         if "token" in msg.lower() or "auth" in msg.lower() or code in (40002, 40003):
             raise DeepSeekError("الجلسة منتهية أو غير صالحة: حدّث session.json / الرمز.")
         raise DeepSeekError("DeepSeek (%s): %s" % (operation, msg[:160]))
@@ -287,6 +360,8 @@ def _biz(root: dict, operation: str) -> dict:
     biz_code = data.get("biz_code")
     if biz_code is not None and biz_code != 0:
         msg = str(data.get("biz_msg") or "خطأ غير معروف")
+        if biz_code in CHALLENGE_CODES or _has_challenge_marker(msg):
+            raise _ChallengeRequired("challenge in " + operation)
         raise DeepSeekError("DeepSeek (%s): %s" % (operation, msg[:160]))
     biz = data.get("biz_data")
     return biz if isinstance(biz, dict) else data
@@ -381,8 +456,12 @@ def _answer_from_stream(resp) -> str:
     base = ""
     seen_error = ""
     for event, obj in _sse_events(resp):
+        if _is_challenge_payload(obj):
+            raise _ChallengeRequired("challenge in stream")
         if event in ("hint", "toast"):
             seen_error = str(obj.get("content") or "")
+            if _has_challenge_marker(seen_error):
+                raise _ChallengeRequired("challenge in stream")
         elif event == "close":
             break
         elif event != "delta":
@@ -421,19 +500,8 @@ def _answer_from_stream(resp) -> str:
 
 
 # ————————————————————— الطلب الرئيسي —————————————————————
-def ask(message: str, chat_session_id: str | None = None) -> dict:
-    message = (message or "").strip()
-    if not message:
-        raise DeepSeekError("الرسالة فارغة")
-
-    _warm_up()
-    if chat_session_id:
-        session_id = str(chat_session_id)
-        model_type = DEFAULT_MODEL
-    else:
-        _human_pause("session")
-        session_id, model_type = create_session()
-
+def _completion(session_id: str, model_type: str, message: str) -> str:
+    """إرسال رسالة واحدة بعد حل PoW، وإرجاع نص الإجابة."""
     pow_headers = solve_challenge()
     _human_pause("pow")
     payload = {
@@ -456,8 +524,55 @@ def ask(message: str, chat_session_id: str | None = None) -> dict:
         answer = biz.get("answer") or biz.get("content") or ""
         if not answer:
             raise DeepSeekError("لم يحتوِ الرد على نص الإجابة")
-        return {"answer": str(answer).strip(), "chatSessionId": session_id}
-    return {"answer": _answer_from_stream(resp), "chatSessionId": session_id}
+        return str(answer).strip()
+    return _answer_from_stream(resp)
+
+
+def _run_once(message: str, chat_session_id: str) -> dict:
+    """محاولة كاملة: زيارة أولى + جلسة + إجابة."""
+    _warm_up()
+    if chat_session_id:
+        session_id = chat_session_id
+        model_type = DEFAULT_MODEL
+    else:
+        _human_pause("session")
+        session_id, model_type = create_session()
+    answer = _completion(session_id, model_type, message)
+    return {"answer": answer, "chatSessionId": session_id}
+
+
+def ask(message: str, chat_session_id: str | None = None) -> dict:
+    """تنفيذ الطلب مع تجنّب صامت للتحقق البشري وإعادة محاولة تلقائية."""
+    message = (message or "").strip()
+    if not message:
+        raise DeepSeekError("الرسالة فارغة")
+
+    session = str(chat_session_id or "")
+    started = time.monotonic()
+    attempts = CHALLENGE_RETRIES + 1
+
+    with _request_lock:
+        for attempt in range(attempts):
+            if attempt:
+                wait = CHALLENGE_WAIT + random.uniform(0.8, 2.4) * attempt
+                left = TOTAL_BUDGET - (time.monotonic() - started)
+                # لا ننتظر إن كان الوقت المتبقي لا يكفي لمحاولة جديدة.
+                if left <= wait + 8:
+                    break
+                time.sleep(wait)
+                _refresh_session_cookies()
+                # المحاولة الأخيرة تبدأ محادثة جديدة تماماً لتفادي جلسة موسومة.
+                session = "" if attempt >= 2 else str(chat_session_id or "")
+            try:
+                return _run_once(message, session)
+            except _ChallengeRequired:
+                # تحقق مؤقت: نهدأ، نجدّد الكوكيز، ونحاول مرة أخرى دون إظهار شيء.
+                continue
+
+    raise DeepSeekError(
+        "الخدمة مشغولة لحظياً بسبب حماية مؤقتة من DeepSeek. "
+        "أعد إرسال رسالتك بعد ثوانٍ قليلة."
+    )
 
 
 # ————————————————————— Vercel handler —————————————————————
