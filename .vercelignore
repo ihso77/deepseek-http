@@ -1,12 +1,12 @@
-# لا ترفع بيانات الجلسة أبداً — استخدم متغيرات البيئة على Vercel
-session.json
+# لا ترفع بيانات الجلسة أبداً — استخدم session_default.json أو متغيرات البيئة
+/session.json
 
-# ملفات محلية فقط
-app.py
-ask.py
-env_values.py
-run.bat
-README.md
+# ملفات محلية فقط (الشرطة المائلة تمنع استبعاد api/app.py)
+/app.py
+/ask.py
+/env_values.py
+/run.bat
+/README.md
 __pycache__/
 *.pyc
 .vercel/
