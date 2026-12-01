@@ -1309,13 +1309,17 @@
       <label for="agentToken">الرمز السري</label>
       <input id="agentToken" type="password" placeholder="hi_..." spellcheck="false" autocomplete="off" />
     </div>
+    <div class="agent-field">
+      <label for="agentDir">مجلد المشروع (يُستخدم في أمر التشغيل)</label>
+      <input id="agentDir" type="text" placeholder="%USERPROFILE%\Desktop\req" spellcheck="false" autocomplete="off" />
+    </div>
     <div class="agent-actions">
       <button id="agentConnect" type="button">اتصال</button>
       <button id="agentGenerate" type="button" class="secondary">توليد أمر التشغيل</button>
       <button id="agentDisable" type="button" class="danger">إيقاف</button>
     </div>
     <div class="agent-command" id="agentCommand" hidden>
-      <div>الصق هذا الأمر في CMD من داخل مجلد المشروع:</div>
+      <div>الصق هذا الأمر في CMD — سيدخل مجلد المشروع تلقائياً:</div>
       <div class="agent-command-box">
         <code id="agentCommandText"></code>
         <button id="agentCopyCommand" type="button">نسخ</button>
@@ -1358,9 +1362,11 @@
 
     /* ═══════════════ Agent ═══════════════ */
     const AGENT_DEFAULT_URL = "http://127.0.0.1:8767";
+    const AGENT_DEFAULT_DIR = "%USERPROFILE%\\Desktop\\req";
     const AGENT_KEYS = {
       url: "hi_agent_url",
       token: "hi_agent_token",
+      dir: "hi_agent_dir",
       enabled: "hi_agent_enabled"
     };
     const AGENT_INSTRUCTION = [
@@ -1381,6 +1387,7 @@
     const agentState = {
       url: AGENT_DEFAULT_URL,
       token: "",
+      dir: AGENT_DEFAULT_DIR,
       enabled: false,
       status: "offline",
       device: "",
@@ -1390,6 +1397,7 @@
     try {
       agentState.url = localStorage.getItem(AGENT_KEYS.url) || AGENT_DEFAULT_URL;
       agentState.token = localStorage.getItem(AGENT_KEYS.token) || "";
+      agentState.dir = localStorage.getItem(AGENT_KEYS.dir) || AGENT_DEFAULT_DIR;
       agentState.enabled = localStorage.getItem(AGENT_KEYS.enabled) === "1";
     } catch (e) { /* ignore */ }
 
@@ -1403,6 +1411,7 @@
     const agentDevice = $("agentDevice");
     const agentUrl = $("agentUrl");
     const agentToken = $("agentToken");
+    const agentDir = $("agentDir");
     const agentConnect = $("agentConnect");
     const agentGenerate = $("agentGenerate");
     const agentDisable = $("agentDisable");
@@ -1915,6 +1924,7 @@
       try {
         localStorage.setItem(AGENT_KEYS.url, agentState.url);
         localStorage.setItem(AGENT_KEYS.token, agentState.token);
+        localStorage.setItem(AGENT_KEYS.dir, agentState.dir);
         localStorage.setItem(AGENT_KEYS.enabled, agentState.enabled ? "1" : "0");
       } catch (e) { /* ignore */ }
     }
@@ -1960,6 +1970,7 @@
       if (open) {
         if (agentUrl) agentUrl.value = agentState.url;
         if (agentToken) agentToken.value = agentState.token;
+        if (agentDir) agentDir.value = agentState.dir;
         updateAgentUI();
       }
     }
@@ -2040,6 +2051,13 @@
         for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
       }
       return "hi_" + Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function buildAgentCommand(dir, token) {
+      const run = "python hi_agent.py --token " + token;
+      const folder = String(dir || "").trim().replace(/^"+|"+$/g, "");
+      if (!folder) return run;
+      return 'cd /d "' + folder + '" && ' + run;
     }
 
     function setAgentCardStatus(card, text, mode) {
@@ -2344,6 +2362,14 @@
       if (agentState.enabled) checkAgent(false);
     });
 
+    agentDir.addEventListener("change", () => {
+      agentState.dir = (agentDir.value || AGENT_DEFAULT_DIR).trim();
+      saveAgentSettings();
+      if (!agentCommand.hidden && agentState.token) {
+        agentCommandText.textContent = buildAgentCommand(agentState.dir, agentState.token);
+      }
+    });
+
     agentConnect.addEventListener("click", async () => {
       agentState.url = (agentUrl.value || AGENT_DEFAULT_URL).trim();
       agentState.token = (agentToken.value || "").trim();
@@ -2367,12 +2393,13 @@
       }
       agentState.token = token;
       agentState.url = (agentUrl.value || AGENT_DEFAULT_URL).trim();
+      agentState.dir = (agentDir.value || AGENT_DEFAULT_DIR).trim();
       saveAgentSettings();
-      const command = "python hi_agent.py --token " + token;
+      const command = buildAgentCommand(agentState.dir, token);
       agentCommandText.textContent = command;
       agentCommand.hidden = false;
       copyText(command);
-      showToast("تم نسخ أمر التشغيل — شغّله من مجلد المشروع");
+      showToast("تم نسخ أمر التشغيل — يدخل مجلد المشروع تلقائياً");
     });
 
     agentCopyCommand.addEventListener("click", () => {
@@ -2395,6 +2422,7 @@
 
     agentUrl.value = agentState.url;
     agentToken.value = agentState.token;
+    agentDir.value = agentState.dir;
     if (!agentState.token) agentState.enabled = false;
     updateAgentUI();
     if (agentState.enabled) {
