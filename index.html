@@ -423,6 +423,19 @@
       color: transparent;
     }
     .msg-head time { font-size: 10.5px; opacity: 0.7; }
+    .msg-head .worked-for {
+      margin-inline-start: auto;
+      font-family: var(--display);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: #67e8f9;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
 
     .bubble {
       position: relative;
@@ -1742,6 +1755,13 @@
       time.textContent = timeNow();
       head.appendChild(time);
 
+      if (role === "assistant" && opts.elapsed) {
+        const worked = document.createElement("span");
+        worked.className = "worked-for";
+        worked.textContent = "عملت " + (opts.elapsed < 60 ? opts.elapsed + "s" : Math.floor(opts.elapsed / 60) + "m " + (opts.elapsed % 60) + "s");
+        head.appendChild(worked);
+      }
+
       const bubble = document.createElement("div");
       bubble.className = "bubble" + (opts.error ? " error" : "");
       bubble.innerHTML = renderMarkdown(text);
@@ -1858,22 +1878,24 @@
       const text = String(promptText != null ? promptText : inputEl.value).trim();
       if (!text || busy) return;
       if (!opts.autoFeed) agentState.autoFeedCount = 0;
+      const startedAt = Date.now();
 
       lastPrompt = text;
       inputEl.value = "";
       autoResize();
-      addMessage("user", text);
+      if (!opts.autoFeed) addMessage("user", text);
       setBusy(true);
       setStatus("يكتب...", "busy");
 
       const typing = addTyping();
 
       try {
+        const skillsBlock = agentState.skillsIndex
+          ? "\n\n## فهرس المهارات (skills/INDEX.md)\n" + agentState.skillsIndex
+          : "";
         const apiMessage = agentState.enabled
-          ? AGENT_INSTRUCTION +
-            (agentState.skillsIndex ? "\n\n## فهرس المهارات (skills/INDEX.md)\n" + agentState.skillsIndex : "") +
-            "\n\nرسالة المستخدم:\n" + text
-          : text;
+          ? AGENT_INSTRUCTION + skillsBlock + "\n\nرسالة المستخدم:\n" + text
+          : text + skillsBlock;
         const payload = { message: apiMessage };
         if (chatSessionId) payload.chatSessionId = chatSessionId;
 
@@ -1903,7 +1925,8 @@
         }
 
         const answer = data.answer || "(وصل رد فارغ)";
-        addMessage("assistant", answer);
+        const elapsed = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+        addMessage("assistant", answer, { elapsed: elapsed });
         if (data.chatSessionId) {
           chatSessionId = data.chatSessionId;
           try { localStorage.setItem(SESSION_KEY, chatSessionId); } catch (e) { /* ignore */ }
