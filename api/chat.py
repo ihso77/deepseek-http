@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import hashlib
 import json
 import os
 import random
@@ -20,7 +21,9 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 import zlib
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
@@ -53,6 +56,9 @@ CHALLENGE_RETRIES = max(0, int(os.environ.get("DEEPSEEK_CHALLENGE_RETRIES", "2")
 CHALLENGE_WAIT = max(0.0, float(os.environ.get("DEEPSEEK_CHALLENGE_WAIT", "4")))
 MIN_REQUEST_GAP = max(0.0, float(os.environ.get("DEEPSEEK_MIN_GAP", "2.5")))
 TOTAL_BUDGET = max(10.0, float(os.environ.get("DEEPSEEK_TOTAL_BUDGET", "52")))
+UPLOAD_BUDGET = max(0.0, float(os.environ.get("DEEPSEEK_UPLOAD_BUDGET", "12")))
+# اترك وقتاً كافياً لطلب الإجابة بعد رفع المرفق.
+UPLOAD_RESERVE = max(0.0, float(os.environ.get("DEEPSEEK_UPLOAD_RESERVE", "18")))
 
 # تأخيرات قصيرة تحاكي زمن تفكير/تنقّل الإنسان بين الخطوات (بالثواني).
 _PAUSES = {
@@ -262,12 +268,16 @@ def _read_body(resp) -> str:
     return raw.decode("utf-8", "replace")
 
 
-def _request(path, payload=None, extra_headers=None, stream=False, auth=True, nav=False):
+def _request(path, payload=None, extra_headers=None, stream=False, auth=True, nav=False,
+             raw_body=None, content_type=None, gap=True):
     token, cookie = credentials()
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    if raw_body is not None:
+        data = raw_body
+    else:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     headers = _browser_headers(nav=nav, is_stream=stream)
     if not nav and data is not None:
-        headers["Content-Type"] = "application/json"
+        headers["Content-Type"] = content_type or "application/json"
     if auth:
         headers["Authorization"] = "Bearer " + token
     full_cookie = _cookie_header(cookie)
@@ -279,7 +289,8 @@ def _request(path, payload=None, extra_headers=None, stream=False, auth=True, na
         BASE + path, data=data, headers=headers,
         method="POST" if data is not None else "GET",
     )
-    _throttle()
+    if gap:
+        _throttle()
     try:
         return urllib.request.urlopen(req, timeout=TIMEOUT)
     except urllib.error.HTTPError as exc:
@@ -380,10 +391,10 @@ def create_session() -> tuple[str, str]:
     return str(session_id), model_type
 
 
-def solve_challenge() -> dict:
-    """Fetch and solve the PoW challenge required by /chat/completion."""
+def solve_challenge(target_path: str = COMPLETION_PATH) -> dict:
+    """Fetch and solve the PoW challenge required by a DeepSeek endpoint."""
     obj = _json_body(_request("/api/v0/chat/create_pow_challenge", {
-        "target_path": COMPLETION_PATH,
+        "target_path": target_path,
     }))
     biz = _biz(obj, "create_pow_challenge")
     chal = biz.get("challenge")
@@ -409,7 +420,7 @@ def solve_challenge() -> dict:
         "salt": chal.get("salt"),
         "answer": answer,
         "signature": chal.get("signature"),
-        "target_path": COMPLETION_PATH,
+        "target_path": target_path,
     }, separators=(",", ":"))
     return {"X-DS-PoW-Response": base64.b64encode(header_value.encode("utf-8")).decode("ascii")}
 
@@ -499,8 +510,228 @@ def _answer_from_stream(resp) -> str:
     return answer
 
 
+# ————————————————————— المهارات كمرفقات —————————————————————
+UPLOAD_PATH = "/api/v0/file/upload_file"
+FETCH_FILES_PATHS = ("/api/v0/file/fetch_files", "/api/v0/chat/fetch_files")
+MAX_SKILLS = 24
+MAX_SKILL_CHARS = 400_000
+FILE_READY = {
+    "SUCCESS", "READY", "DONE", "COMPLETED", "FINISHED", "OK", "AVAILABLE", "SUCCEEDED",
+}
+FILE_PENDING = {
+    "PENDING", "PROCESSING", "UPLOADING", "RUNNING", "PARSING", "PARSE",
+    "PARSING_IMAGE", "INDEXING", "QUEUED", "WAITING", "INIT", "INITIALIZING",
+}
+FILE_FAILED = {"FAILED", "ERROR", "REJECTED", "DELETED", "CANCELLED", "CONTENT_EMPTY"}
+
+
+SKILLS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills")
+
+
+def _read_skill_file(filename: str) -> str:
+    """اقرأ محتوى ملف المهارة من مجلد skills/."""
+    path = os.path.join(SKILLS_DIR, filename)
+    if not os.path.isfile(path):
+        return ""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return fh.read()
+    except (OSError, ValueError):
+        return ""
+
+
+def _clean_skills(skills) -> list:
+    """تحقق من المهارات القادمة من الواجهة وحصر الحجم."""
+    if not isinstance(skills, list):
+        return []
+    out = []
+    seen = set()
+    total = 0
+    for item in skills[:MAX_SKILLS]:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()[:120]
+        filename = str(item.get("file") or "").strip()[:160] or (name + ".md")
+        content = _read_skill_file(filename)
+        if not name or name in seen or not content.strip():
+            continue
+        total += len(content)
+        if total > MAX_SKILL_CHARS:
+            break
+        seen.add(name)
+        out.append({"name": name, "file": filename, "content": content})
+    return out
+
+
+def _skills_bundle(skills: list) -> str:
+    parts = [
+        "# Hi Skills Bundle",
+        "",
+        "مهارات أمنية إلزامية. اقرأها واتبع خطواتها وقوائمها حرفياً قبل تنفيذ أي فحص.",
+    ]
+    for index, skill in enumerate(skills, 1):
+        parts.extend([
+            "",
+            "## SKILL %d: %s" % (index, skill["name"]),
+            "FILE: %s" % skill["file"],
+            "",
+            skill["content"].strip(),
+            "",
+            "---",
+        ])
+    return "\n".join(parts).strip() + "\n"
+
+
+def _bundle_filename(bundle: str) -> str:
+    digest = hashlib.sha1(bundle.encode("utf-8")).hexdigest()[:10]
+    return "hi-skills-%s.md" % digest
+
+
+def _skills_prompt(skills: list, attached: bool, filename: str = "") -> str:
+    lines = ["## المهارات المرفقة — تعليمات إلزامية", ""]
+    if attached:
+        lines.append(
+            "النصوص الكاملة للمهارات التالية موجودة في الملف المرفق «%s»:" % filename
+        )
+    else:
+        lines.append("النصوص الكاملة للمهارات التالية مضمّنة أدناه:")
+    for skill in skills:
+        lines.append("- %s (%s)" % (skill["name"], skill["file"]))
+    lines.extend([
+        "",
+        "اقرأ المهارات المرفقة واتبع خطواتها وقوائمها حرفياً. "
+        "لا تشغّل أوامر لقراءة هذه الملفات من جهاز المستخدم — المحتوى وصل بالفعل.",
+    ])
+    if not attached:
+        lines.append("")
+        for index, skill in enumerate(skills, 1):
+            lines.extend([
+                "### %d) %s — %s" % (index, skill["name"], skill["file"]),
+                skill["content"].strip(),
+                "",
+            ])
+    return "\n".join(lines).strip()
+
+
+def _multipart_body(fields: dict, filename: str, content: str):
+    boundary = "----HiBoundary" + uuid.uuid4().hex
+    chunks = []
+    for key, value in fields.items():
+        chunks.append((
+            "--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+            % (boundary, key, value)
+        ).encode("utf-8"))
+    chunks.append((
+        "--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\n"
+        "Content-Type: text/markdown; charset=utf-8\r\n\r\n"
+        % (boundary, filename)
+    ).encode("utf-8"))
+    chunks.append(content.encode("utf-8"))
+    chunks.append(("\r\n--%s--\r\n" % boundary).encode("utf-8"))
+    return boundary, b"".join(chunks)
+
+
+def _first_value(data, keys):
+    if not isinstance(data, dict):
+        return ""
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def _upload_file_id(obj: dict) -> str:
+    data = obj.get("data") if isinstance(obj.get("data"), dict) else {}
+    biz = data.get("biz_data")
+    if not isinstance(biz, dict):
+        biz = data
+    nested = biz.get("file") if isinstance(biz.get("file"), dict) else {}
+    file_id = _first_value(biz, ("id", "file_id", "uuid")) or _first_value(
+        nested, ("id", "file_id", "uuid")
+    ) or _first_value(data, ("id", "file_id"))
+    if not file_id:
+        raise DeepSeekError("رفع المهارات: لم أستلم معرّف الملف من DeepSeek")
+    if not file_id.startswith("file-"):
+        file_id = "file-" + file_id
+    return file_id
+
+
+def _upload_skills(session_id: str, skills: list, deadline: float) -> str:
+    """رفع حزمة المهارات كمرفق واحد، وانتظار جاهزيتها."""
+    bundle = _skills_bundle(skills)
+    filename = _bundle_filename(bundle)
+    boundary, body = _multipart_body({"chat_session_id": session_id}, filename, bundle)
+    pow_headers = solve_challenge(UPLOAD_PATH)
+    headers = dict(pow_headers)
+    headers["x-file-size"] = str(len(bundle.encode("utf-8")))
+    resp = _request(
+        UPLOAD_PATH,
+        raw_body=body,
+        content_type="multipart/form-data; boundary=" + boundary,
+        extra_headers=headers,
+        stream=True,
+        gap=False,
+    )
+    obj = _json_body(resp)
+    _biz(obj, "upload_skills")
+    file_id = _upload_file_id(obj)
+    _wait_file_ready(file_id, deadline)
+    return file_id
+
+
+def _file_records(obj: dict) -> list:
+    data = obj.get("data") if isinstance(obj.get("data"), dict) else {}
+    biz = data.get("biz_data")
+    if isinstance(biz, dict) and isinstance(biz.get("files"), list):
+        return biz["files"]
+    if isinstance(biz, list):
+        return biz
+    if isinstance(biz, dict):
+        return [biz]
+    if isinstance(data.get("files"), list):
+        return data["files"]
+    return [biz] if isinstance(biz, dict) else []
+
+
+def _wait_file_ready(file_id: str, deadline: float) -> None:
+    last_status = ""
+    while time.monotonic() < deadline:
+        obj = None
+        for path in FETCH_FILES_PATHS:
+            try:
+                response = _request(
+                    path + "?file_ids=" + urllib.parse.quote(file_id, safe=""),
+                    gap=False,
+                )
+                obj = _json_body(response)
+                break
+            except _ChallengeRequired:
+                raise
+            except DeepSeekError:
+                continue
+        if obj is not None:
+            records = _file_records(obj)
+            record = records[0] if records else {}
+            status = str(record.get("status") or "").upper()
+            last_status = status or last_status
+            if status in FILE_FAILED or status.endswith("_EMPTY"):
+                raise DeepSeekError("تعذّر تجهيز المهارات المرفقة (status=%s)" % status)
+            if status in FILE_READY:
+                time.sleep(0.4)
+                return
+            if status and status not in FILE_PENDING and "PARS" not in status:
+                raise DeepSeekError("حالة مرفق غير معروفة: " + status)
+        time.sleep(0.9)
+    raise DeepSeekError(
+        "المهارات لم تصبح جاهزة كمرفق قبل انتهاء المهلة (status=%s)"
+        % (last_status or "unknown")
+    )
+
+
 # ————————————————————— الطلب الرئيسي —————————————————————
-def _completion(session_id: str, model_type: str, message: str) -> str:
+def _completion(session_id: str, model_type: str, message: str,
+                ref_file_ids: list | None = None) -> str:
     """إرسال رسالة واحدة بعد حل PoW، وإرجاع نص الإجابة."""
     pow_headers = solve_challenge()
     _human_pause("pow")
@@ -509,7 +740,7 @@ def _completion(session_id: str, model_type: str, message: str) -> str:
         "parent_message_id": None,
         "model_type": model_type,
         "prompt": message,
-        "ref_file_ids": [],
+        "ref_file_ids": [str(item) for item in (ref_file_ids or []) if item],
         "thinking_enabled": False,
         "search_enabled": False,
         "source": None,
@@ -528,8 +759,9 @@ def _completion(session_id: str, model_type: str, message: str) -> str:
     return _answer_from_stream(resp)
 
 
-def _run_once(message: str, chat_session_id: str) -> dict:
-    """محاولة كاملة: زيارة أولى + جلسة + إجابة."""
+def _run_once(message: str, chat_session_id: str, skills: list,
+              upload_cache: dict, started: float) -> dict:
+    """محاولة كاملة: زيارة أولى + جلسة + مرفقات + إجابة."""
     _warm_up()
     if chat_session_id:
         session_id = chat_session_id
@@ -537,16 +769,54 @@ def _run_once(message: str, chat_session_id: str) -> dict:
     else:
         _human_pause("session")
         session_id, model_type = create_session()
-    answer = _completion(session_id, model_type, message)
-    return {"answer": answer, "chatSessionId": session_id}
+
+    prompt = message
+    ref_file_ids = []
+    delivery = "none"
+
+    if skills:
+        ref_file_ids = _attach_skills(session_id, skills, upload_cache, started)
+        if ref_file_ids:
+            prompt = _skills_prompt(skills, attached=True,
+                                    filename=_bundle_filename(_skills_bundle(skills)))
+            prompt += "\n\nرسالة المستخدم:\n" + message
+            delivery = "attachment"
+        else:
+            prompt = _skills_prompt(skills, attached=False)
+            prompt += "\n\nرسالة المستخدم:\n" + message
+            delivery = "inline"
+
+    answer = _completion(session_id, model_type, prompt, ref_file_ids)
+    return {"answer": answer, "chatSessionId": session_id, "skillsDelivery": delivery}
 
 
-def ask(message: str, chat_session_id: str | None = None) -> dict:
+def _attach_skills(session_id: str, skills: list, cache: dict, started: float) -> list:
+    """محاولة رفع المهارات كمرفق. عند أي فشل نكمل بالنص الكامل داخل الرسالة."""
+    key = (session_id, hashlib.sha1(_skills_bundle(skills).encode("utf-8")).hexdigest())
+    if key in cache:
+        return [cache[key]]
+    left = TOTAL_BUDGET - (time.monotonic() - started) - UPLOAD_RESERVE
+    budget = min(UPLOAD_BUDGET, left)
+    if budget < 3:
+        return []
+    try:
+        file_id = _upload_skills(session_id, skills, time.monotonic() + budget)
+    except _ChallengeRequired:
+        raise
+    except Exception:  # noqa: BLE001 - المرفق تحسين اختياري، والنص الكامل بديل مضمون
+        return []
+    cache[key] = file_id
+    return [file_id]
+
+
+def ask(message: str, chat_session_id: str | None = None, skills=None) -> dict:
     """تنفيذ الطلب مع تجنّب صامت للتحقق البشري وإعادة محاولة تلقائية."""
     message = (message or "").strip()
     if not message:
         raise DeepSeekError("الرسالة فارغة")
 
+    skills = _clean_skills(skills)
+    upload_cache: dict = {}
     session = str(chat_session_id or "")
     started = time.monotonic()
     attempts = CHALLENGE_RETRIES + 1
@@ -564,7 +834,7 @@ def ask(message: str, chat_session_id: str | None = None) -> dict:
                 # المحاولة الأخيرة تبدأ محادثة جديدة تماماً لتفادي جلسة موسومة.
                 session = "" if attempt >= 2 else str(chat_session_id or "")
             try:
-                return _run_once(message, session)
+                return _run_once(message, session, skills, upload_cache, started)
             except _ChallengeRequired:
                 # تحقق مؤقت: نهدأ، نجدّد الكوكيز، ونحاول مرة أخرى دون إظهار شيء.
                 continue
