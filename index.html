@@ -1458,6 +1458,7 @@
       "ضع أمراً واحداً فقط داخل الكتلة، وبدون شرح داخلها.",
       "لا تدمج أكثر من أمر في كتلة واحدة، ولا تستخدم & أو && أو | أو > داخل الكتلة.",
       "إذا احتجت عدة أوامر، أخرج عدة كتل hi-exec، كل كتلة بأمر واحد.",
+      "استخدم وسم hi-exec دائمًا للأوامر؛ الواجهة قد تلتقط bash/cmd/powershell/python عند الضرورة لكنها تفضّل hi-exec.",
       "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة أو إظهار بطاقة الأمر للمستخدم، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
       "اذكر ملاحظة مختصرة عن الأمر عند الحاجة، لكن لا تطلب تأكيداً ولا تنتظر موافقة المستخدم.",
@@ -2490,7 +2491,12 @@
       Array.from(bubble.querySelectorAll(".code-card")).forEach((card) => {
         const langEl = card.querySelector(".code-lang");
         const lang = langEl ? langEl.textContent.trim().toLowerCase() : "";
-        if (lang !== "hi-exec") return;
+        const executableLanguages = new Set([
+          "hi-exec", "bash", "sh", "shell", "cmd", "batch", "bat",
+          "powershell", "pwsh", "ps1", "python", "python3"
+        ]);
+        if (agentState.enabled && !executableLanguages.has(lang)) return;
+        if (!agentState.enabled || lang === "") return;
         const codeEl = card.querySelector("pre code");
         const command = codeEl ? codeEl.textContent.trim() : "";
         if (!command) return;
