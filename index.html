@@ -967,6 +967,41 @@
       border-color: rgba(34, 211, 238, 0.45);
       box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
     }
+    .agent-field textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(6, 8, 16, 0.8);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.7;
+      outline: 0;
+    }
+    .agent-field textarea:focus {
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
+    }
+    .agent-tools-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .agent-tools-row button {
+      flex: 1;
+      min-width: 120px;
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      background: rgba(34, 211, 238, 0.1);
+      color: #a5f3fc;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .agent-tools-row button:hover { background: rgba(34, 211, 238, 0.2); }
+    .agent-skills-summary { margin-top: 7px; font-size: 11px; color: #8f96bd; line-height: 1.6; }
+    .agent-skills-list { max-height: 120px; overflow: auto; margin-top: 6px; font-size: 10.5px; color: #a5f3fc; }
+    .agent-skills-list div { padding: 3px 0; border-bottom: 1px solid rgba(160, 140, 255, 0.1); }
     .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
     .agent-actions button,
     .agent-command-box button {
@@ -1332,6 +1367,24 @@
       <label for="agentDir">مجلد المشروع (يُستخدم في أمر التشغيل)</label>
       <input id="agentDir" type="text" placeholder="%USERPROFILE%\Desktop\req" spellcheck="false" autocomplete="off" />
     </div>
+    <div class="agent-field">
+      <label for="agentSystemPrompt">System Prompt الخاص بالوكيل</label>
+      <textarea id="agentSystemPrompt" spellcheck="false"></textarea>
+      <div class="agent-tools-row">
+        <button id="agentResetPrompt" type="button">استعادة الافتراضي</button>
+        <button id="agentSavePrompt" type="button">حفظ التعليمات</button>
+      </div>
+    </div>
+    <div class="agent-field">
+      <label for="agentSkillsInput">Skills مخصصة</label>
+      <input id="agentSkillsInput" type="file" webkitdirectory multiple hidden />
+      <div class="agent-tools-row">
+        <button id="agentUploadSkills" type="button">رفع مجلد Skills</button>
+        <button id="agentClearSkills" type="button">حذف Skills</button>
+      </div>
+      <div class="agent-skills-summary" id="agentSkillsSummary">لم تُرفع Skills مخصصة بعد.</div>
+      <div class="agent-skills-list" id="agentSkillsList"></div>
+    </div>
     <div class="agent-actions">
       <button id="agentConnect" type="button">اتصال</button>
       <button id="agentGenerate" type="button" class="secondary">توليد أمر التشغيل</button>
@@ -1391,7 +1444,9 @@
       token: "hi_agent_token",
       dir: "hi_agent_dir",
       enabled: "hi_agent_enabled",
-      autoFeed: "hi_agent_auto_feed"
+      autoFeed: "hi_agent_auto_feed",
+      systemPrompt: "hi_agent_system_prompt",
+      skills: "hi_agent_custom_skills"
     };
     const AGENT_INSTRUCTION = [
       "أنت Hi في وضع Agent. لديك وكيل محلي ينفّذ أوامر Windows CMD على جهاز المستخدم.",
@@ -1420,6 +1475,8 @@
       "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر عبر الوكيل واتبع منهجية المهارة. لا تستخدم example.com."
     ].join("\n");
 
+    const DEFAULT_AGENT_SYSTEM_PROMPT = AGENT_INSTRUCTION;
+
     const agentState = {
       url: AGENT_DEFAULT_URL,
       token: "",
@@ -1431,7 +1488,9 @@
       timer: null,
       autoFeed: true,
       autoFeedCount: 0,
-      skillsIndex: ""
+      skillsIndex: "",
+      systemPrompt: DEFAULT_AGENT_SYSTEM_PROMPT,
+      customSkills: []
     };
     try {
       agentState.url = localStorage.getItem(AGENT_KEYS.url) || AGENT_DEFAULT_URL;
@@ -1440,6 +1499,9 @@
       agentState.enabled = localStorage.getItem(AGENT_KEYS.enabled) === "1";
       const af = localStorage.getItem(AGENT_KEYS.autoFeed);
       agentState.autoFeed = af === null ? true : af === "1";
+      agentState.systemPrompt = localStorage.getItem(AGENT_KEYS.systemPrompt) || DEFAULT_AGENT_SYSTEM_PROMPT;
+      const savedSkills = JSON.parse(localStorage.getItem(AGENT_KEYS.skills) || "[]");
+      agentState.customSkills = Array.isArray(savedSkills) ? savedSkills : [];
     } catch (e) { /* ignore */ }
 
     const agentBtn = $("agentBtn");
@@ -1460,6 +1522,14 @@
     const agentCommandText = $("agentCommandText");
     const agentCopyCommand = $("agentCopyCommand");
     const agentAutoFeed = $("agentAutoFeed");
+    const agentSystemPrompt = $("agentSystemPrompt");
+    const agentResetPrompt = $("agentResetPrompt");
+    const agentSavePrompt = $("agentSavePrompt");
+    const agentSkillsInput = $("agentSkillsInput");
+    const agentUploadSkills = $("agentUploadSkills");
+    const agentClearSkills = $("agentClearSkills");
+    const agentSkillsSummary = $("agentSkillsSummary");
+    const agentSkillsList = $("agentSkillsList");
 
     const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -1914,9 +1984,11 @@
           ? "\n\n(فهرس المهارات مُضمَّن سابقاً — لا تُعد قراءته)"
           : "";
         const skillsBlock = opts.autoFeed ? shortIndex : fullIndex;
+        const customSkillsBlock = getCustomSkillsPrompt();
+        const systemPrompt = (agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT).trim();
         const apiMessage = agentState.enabled
-          ? AGENT_INSTRUCTION + skillsBlock + "\n\nرسالة المستخدم:\n" + text
-          : text + skillsBlock;
+          ? systemPrompt + skillsBlock + customSkillsBlock + "\n\nرسالة المستخدم:\n" + text
+          : text + skillsBlock + customSkillsBlock;
         const payload = { message: apiMessage };
         if (chatSessionId) payload.chatSessionId = chatSessionId;
 
@@ -1987,7 +2059,31 @@
         localStorage.setItem(AGENT_KEYS.dir, agentState.dir);
         localStorage.setItem(AGENT_KEYS.enabled, agentState.enabled ? "1" : "0");
         localStorage.setItem(AGENT_KEYS.autoFeed, agentState.autoFeed ? "1" : "0");
+        localStorage.setItem(AGENT_KEYS.systemPrompt, agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT);
+        localStorage.setItem(AGENT_KEYS.skills, JSON.stringify(agentState.customSkills || []));
       } catch (e) { /* ignore */ }
+    }
+
+    function renderAgentSkills() {
+      const skills = agentState.customSkills || [];
+      if (agentSkillsSummary) {
+        agentSkillsSummary.textContent = skills.length
+          ? `تم تحميل ${skills.length} ملف Skill مخصص وسيُرسل محتواه مع طلبات Agent.`
+          : "لم تُرفع Skills مخصصة بعد.";
+      }
+      if (agentSkillsList) {
+        agentSkillsList.innerHTML = skills.map((skill) =>
+          `<div>${escapeHtml(skill.path)} (${Math.round((skill.content || "").length / 1024)} KB)</div>`
+        ).join("");
+      }
+    }
+
+    function getCustomSkillsPrompt() {
+      const skills = agentState.customSkills || [];
+      if (!skills.length) return "";
+      return "\n\n## Skills مخصصة رفعها المستخدم\n" + skills.map((skill) =>
+        `\n### ${skill.path}\n${skill.content}`
+      ).join("\n");
     }
 
     function shortDevice(name) {
@@ -2483,6 +2579,57 @@
       }
     });
 
+    agentResetPrompt.addEventListener("click", () => {
+      agentState.systemPrompt = DEFAULT_AGENT_SYSTEM_PROMPT;
+      agentSystemPrompt.value = agentState.systemPrompt;
+      saveAgentSettings();
+      showToast("تمت استعادة System Prompt الافتراضي");
+    });
+
+    agentSavePrompt.addEventListener("click", () => {
+      agentState.systemPrompt = (agentSystemPrompt.value || "").trim() || DEFAULT_AGENT_SYSTEM_PROMPT;
+      agentSystemPrompt.value = agentState.systemPrompt;
+      saveAgentSettings();
+      showToast("تم حفظ System Prompt");
+    });
+
+    agentSkillsInput.addEventListener("change", async () => {
+      const files = Array.from(agentSkillsInput.files || []).filter((file) =>
+        /\.(md|txt|json|yaml|yml)$/i.test(file.name)
+      );
+      if (!files.length) {
+        showToast("لم أجد ملفات Skills مدعومة", "error");
+        return;
+      }
+      try {
+        const loaded = [];
+        for (const file of files.slice(0, 80)) {
+          const content = await file.text();
+          if (content.trim()) loaded.push({
+            path: file.webkitRelativePath || file.name,
+            content: content.slice(0, 30000)
+          });
+        }
+        agentState.customSkills = loaded;
+        saveAgentSettings();
+        renderAgentSkills();
+        showToast(`تم تحميل ${loaded.length} ملف Skill`);
+      } catch (error) {
+        showToast("تعذر قراءة ملفات Skills", "error");
+      } finally {
+        agentSkillsInput.value = "";
+      }
+    });
+
+    agentUploadSkills.addEventListener("click", () => agentSkillsInput.click());
+
+    agentClearSkills.addEventListener("click", () => {
+      agentState.customSkills = [];
+      saveAgentSettings();
+      renderAgentSkills();
+      showToast("تم حذف Skills المخصصة");
+    });
+
     agentConnect.addEventListener("click", async () => {
       agentState.url = (agentUrl.value || AGENT_DEFAULT_URL).trim();
       agentState.token = (agentToken.value || "").trim();
@@ -2541,6 +2688,8 @@
     agentUrl.value = agentState.url;
     agentToken.value = agentState.token;
     agentDir.value = agentState.dir;
+    agentSystemPrompt.value = agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT;
+    renderAgentSkills();
     if (agentAutoFeed) agentAutoFeed.checked = !!agentState.autoFeed;
     if (!agentState.token) agentState.enabled = false;
     updateAgentUI();
