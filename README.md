@@ -25,6 +25,7 @@
 ### الملفات المرفوعة فعلياً
 ```
 index.html
+agent.html
 session_default.json
 api/app.py            ← نقطة الدخول WSGI (تخدم الواجهة و /api/chat)
 api/chat.py           ← منطق DeepSeek
@@ -35,7 +36,7 @@ requirements.txt
 vercel.json
 .vercelignore
 ```
-`session.json` و `app.py` (تطبيق سطح المكتب) و `ask.py` و `env_values.py` مستبعدة عبر `.vercelignore` — لا ترفعها أبداً.
+`session.json` و `app.py` (تطبيق سطح المكتب) و `ask.py` و `env_values.py` مستبعدة عبر `.vercelignore` — لا ترفعها أبداً. نقطة الدخول تخدم `agent.html` عبر `/agent.html`.
 
 > `api/app.py` مطلوب لأن Vercel الحديث يكتشف إطار Python من `requirements.txt` ويتوقع نقطة دخول واحدة (`app`/`application`). الملف يوجّه `/` إلى `index.html` و`/api/chat` إلى منطق DeepSeek، فلا تعتمد على وضع `/api` القديم.
 
@@ -75,6 +76,17 @@ vercel.json
 - يحفظ `chatSessionId` في `localStorage` لمتابعة المحادثة بعد التحديث.
 - اقتراحات جاهزة في شاشة الترحيب، مؤشر كتابة، وزر نسخ لكل رد.
 - عند فشل الطلب يظهر زر **إعادة المحاولة** بدل إجبارك على كتابة الرسالة مجدداً.
+
+### واجهة Agent المتقدمة
+
+أُضيفت الواجهة المرفقة في `agent.html`، ويمكن فتحها من زر **Agent متقدم** في الشريط العلوي أو مباشرة عبر `/agent.html`. وهي توفر:
+
+- اختيار مزود OpenRouter أو Gemini أو أي OpenAI-compatible API.
+- وضع Agent مع تنفيذ أوامر CMD وطلبات HTTP عبر جسر محلي على `127.0.0.1:3456`.
+- رفع مجلدات `skills` وقراءة محتواها من المتصفح.
+- سجل خطوات التنفيذ، إعادة المحاولة، تحديد المعدل، ودعم Markdown.
+
+لأسباب أمنية، أزيلت المفاتيح الثابتة الموجودة في النسخة المرفقة. أدخل مفتاحك من لوحة الإعدادات في المتصفح؛ لا تضعه في `agent.html` ولا ترفعه إلى GitHub. الجسر المحلي ينفذ أوامر على جهازك، لذلك شغّله فقط عند الحاجة وأوقفه بعد الانتهاء.
 
 ### الاستخدام
 

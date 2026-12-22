@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi Agent — DeepSeek / Gemini</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<style>
+  :root{
+    --bg:#212121;--bg-2:#171717;--panel:#2f2f2f;--border:#424242;
+    --text:#ececec;--text-2:#b4b4b4;--muted:#8e8ea0;
+    --accent:#10a37f;--accent-2:#0d8a6a;--danger:#ef4444;--warn:#f59e0b;
+    --user-bubble:#2f2f2f;--code-bg:#0d0d0d;--code-fg:#a7f3d0;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;justify-content:center;overflow:hidden;
+  }
+  .material-symbols-outlined{
+    font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 20;
+    font-size:18px;vertical-align:middle;line-height:1;user-select:none;
+  }
+  .wrap{width:100%;max-width:1180px;height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative;}
+  .header{
+    padding:12px 16px;display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,0.06);background:var(--bg);flex-shrink:0;z-index:10;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;}
+  .logo{
+    width:32px;height:32px;border-radius:50%;background:var(--accent);
+    display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;flex-shrink:0;
+  }
+  .brand-info{min-width:0;}
+  .brand-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brand-sub{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+  .badge{
+    font-size:10px;padding:2px 7px;border-radius:999px;
+    background:rgba(16,163,127,0.15);color:var(--accent);
+    border:1px solid rgba(16,163,127,0.3);display:none;align-items:center;gap:3px;
+  }
+  .badge.on{display:inline-flex;}
+  .badge .material-symbols-outlined{font-size:13px;}
+  .actions{display:flex;gap:4px;}
+  .icon-btn{
+    background:transparent;border:none;color:var(--text-2);
+    width:36px;height:36px;border-radius:8px;cursor:pointer;
+    display:grid;place-items:center;transition:background .15s,color .15s;padding:0;
+  }
+  .icon-btn:hover{background:var(--panel);color:var(--text);}
+  .body{flex:1;display:flex;overflow:hidden;position:relative;}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .side{
+    width:340px;flex-shrink:0;display:flex;flex-direction:column;
+    background:var(--bg-2);border-left:1px solid var(--border);overflow:hidden;
+  }
+  .body.side-hidden .side{display:none;}
+  .side-head{
+    padding:14px 16px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:13px;font-weight:600;color:var(--text);flex-shrink:0;
+  }
+  .side-head .material-symbols-outlined{font-size:16px;margin-inline-end:6px;}
+  .side-count{
+    font-size:11px;background:var(--accent);color:#fff;border-radius:999px;
+    padding:2px 9px;font-weight:600;min-width:22px;text-align:center;
+  }
+  .side-list{
+    flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;
+  }
+  .side-list::-webkit-scrollbar{width:6px;}
+  .side-list::-webkit-scrollbar-thumb{background:#424242;border-radius:3px;}
+  .side-empty{color:var(--muted);font-size:12.5px;text-align:center;padding:28px 14px;line-height:1.7;}
+  .step{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:10px 12px;cursor:pointer;transition:all .15s;overflow:hidden;animation:pop .2s ease-out;
+  }
+  .step:hover{border-color:#555;transform:translateY(-1px);}
+  .step.running{border-color:var(--accent);background:rgba(16,163,127,0.05);}
+  .step.done{border-color:rgba(16,163,127,0.35);}
+  .step.failed{border-color:rgba(239,68,68,0.5);background:rgba(239,68,68,0.05);}
+  .step-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);font-weight:500;}
+  .step-status{width:18px;height:18px;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0;border-radius:50%;}
+  .step.running .step-status{color:var(--accent);}
+  .step.done .step-status{color:var(--accent);background:rgba(16,163,127,0.15);}
+  .step.failed .step-status{color:var(--danger);background:rgba(239,68,68,0.15);}
+  .step-status .material-symbols-outlined{font-size:14px;}
+  .step-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .step-cmd{
+    margin-top:8px;font-family:'JetBrains Mono',Consolas,'Courier New',monospace;
+    font-size:11px;color:var(--code-fg);background:var(--code-bg);
+    border-radius:6px;padding:7px 9px;white-space:pre-wrap;word-break:break-all;
+    max-height:72px;overflow:hidden;line-height:1.45;
+  }
+  .step.expanded .step-cmd{max-height:none;}
+  .step-detail{
+    display:none;margin-top:6px;font-family:'JetBrains Mono',Consolas,monospace;
+    font-size:11px;color:var(--text-2);white-space:pre-wrap;word-break:break-word;
+    background:var(--code-bg);border-radius:6px;padding:7px 9px;
+    max-height:260px;overflow-y:auto;line-height:1.45;
+  }
+  .step.expanded .step-detail{display:block;}
+  .spinner.small{width:12px;height:12px;border-width:1.5px;}
+  #chat{flex:1;overflow-y:auto;padding:20px 16px 8px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;}
+  #chat::-webkit-scrollbar{width:8px;}
+  #chat::-webkit-scrollbar-thumb{background:#424242;border-radius:4px;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .msg{display:flex;animation:pop .2s ease-out;}
+  .msg.user{justify-content:flex-end;}
+  .msg.bot{justify-content:flex-start;}
+  .bubble{
+    max-width:85%;padding:10px 16px;border-radius:18px;
+    line-height:1.65;font-size:15px;word-wrap:break-word;
+  }
+  .msg.user .bubble{background:var(--user-bubble);color:var(--text);border-bottom-right-radius:4px;white-space:pre-wrap;}
+  .msg.bot .bubble{background:transparent;color:var(--text);padding:4px 0;border-radius:0;white-space:normal;}
+  .bubble-time{font-size:10px;color:var(--muted);margin-top:4px;opacity:0.6;}
+  .msg.user .bubble-time{text-align:left;}
+  .welcome{text-align:center;padding:60px 20px 20px;color:var(--text-2);display:flex;flex-direction:column;align-items:center;gap:12px;}
+  .welcome-logo{width:52px;height:52px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;}
+  .welcome h2{font-size:20px;margin:0;font-weight:600;color:var(--text);}
+  .welcome p{font-size:13.5px;margin:0;line-height:1.6;max-width:440px;}
+  .thinking-msg{display:flex;justify-content:flex-start;}
+  .thinking{
+    max-width:85%;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+    border-radius:12px;overflow:hidden;font-size:12.5px;
+  }
+  .thinking summary{
+    padding:8px 12px;cursor:pointer;color:var(--muted);list-style:none;
+    display:flex;align-items:center;gap:8px;user-select:none;font-weight:500;
+  }
+  .thinking summary::-webkit-details-marker{display:none;}
+  .thinking summary::before{content:'▸';display:inline-block;transition:transform .15s;color:var(--accent);font-weight:700;}
+  .thinking[open] summary::before{transform:rotate(90deg);}
+  .thinking-content{
+    padding:0 14px 12px 14px;color:var(--text-2);line-height:1.65;
+    white-space:pre-wrap;word-wrap:break-word;max-height:340px;overflow-y:auto;font-size:13px;
+  }
+  .info-msg{display:flex;justify-content:flex-start;}
+  .info-bubble{font-size:12px;color:var(--muted);font-style:italic;padding:4px 8px;display:flex;align-items:center;gap:6px;}
+  .executing{
+    display:none;align-self:flex-start;background:var(--panel);border-radius:18px;
+    padding:10px 16px;font-size:13.5px;color:var(--text-2);align-items:center;gap:10px;
+  }
+  .executing.on{display:flex;}
+  .executing .material-symbols-outlined{font-size:18px;color:var(--accent);}
+  .spinner{
+    width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);
+    border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .composer{padding:12px 16px 20px;background:var(--bg);flex-shrink:0;}
+  .composer-inner{
+    display:flex;align-items:flex-end;gap:8px;margin:0;background:var(--panel);
+    border:1px solid var(--border);border-radius:26px;padding:6px 8px 6px 16px;transition:border-color .15s;
+  }
+  .composer-inner:focus-within{border-color:var(--accent);}
+  textarea{
+    flex:1;background:transparent;border:none;color:var(--text);padding:10px 0;
+    font-size:15px;font-family:inherit;outline:none;resize:none;
+    max-height:180px;min-height:24px;line-height:1.5;
+  }
+  textarea::placeholder{color:var(--muted);}
+  textarea:disabled{opacity:.6;}
+  #send{
+    background:var(--accent);color:#fff;border:none;width:38px;height:38px;
+    border-radius:50%;cursor:pointer;display:grid;place-items:center;
+    transition:all .15s;flex-shrink:0;
+  }
+  #send:hover:not(:disabled){background:var(--accent-2);}
+  #send:disabled{opacity:.4;cursor:default;}
+  #send .material-symbols-outlined{font-size:20px;}
+  #send.stop{background:var(--danger);}
+  .settings{
+    position:absolute;top:60px;right:16px;left:16px;background:var(--bg-2);
+    border:1px solid var(--border);border-radius:14px;padding:16px;z-index:50;
+    max-height:82vh;overflow-y:auto;display:none;box-shadow:0 10px 40px rgba(0,0,0,0.6);
+  }
+  .settings.open{display:block;}
+  .settings h3{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .settings h3 .material-symbols-outlined{font-size:16px;}
+  .settings label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;}
+  .settings input[type=text],.settings input[type=password]{
+    width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:9px 12px;border-radius:8px;font-size:13px;
+    font-family:'JetBrains Mono',Consolas,monospace;outline:none;
+  }
+  .settings textarea{
+    width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:9px 12px;border-radius:8px;font-size:13px;font-family:inherit;
+    outline:none;resize:vertical;min-height:140px;line-height:1.55;
+  }
+  .settings input:focus,.settings textarea:focus{border-color:var(--accent);}
+  .settings .row{display:flex;gap:8px;align-items:center;margin-top:12px;}
+  .settings .row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);}
+  .settings .row label{margin:0;font-size:13px;color:var(--text);}
+  .settings .hint{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.6;}
+  .settings .warn{
+    background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);
+    color:#fcd34d;font-size:11.5px;padding:8px 10px;border-radius:8px;margin-top:10px;line-height:1.6;
+  }
+  .btn{
+    background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;
+    transition:all .15s;font-family:inherit;display:inline-flex;align-items:center;gap:6px;justify-content:center;
+  }
+  .btn:hover{background:var(--border);}
+  .btn-accent{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn-accent:hover{background:var(--accent-2);}
+  .btn .material-symbols-outlined{font-size:17px;}
+  .cmd-box{
+    width:100%;background:var(--code-bg);border:1px solid var(--border);color:var(--code-fg);
+    padding:10px;border-radius:8px;font-family:'JetBrains Mono',Consolas,monospace;
+    font-size:11px;line-height:1.5;resize:none;min-height:120px;margin-top:8px;outline:none;
+  }
+  .skills-list{
+    max-height:180px;overflow-y:auto;margin-top:8px;border:1px solid var(--border);
+    border-radius:8px;padding:4px;display:none;
+  }
+  .skills-list.has-skills{display:block;}
+  .skill-item{padding:6px 8px;border-radius:6px;font-size:12px;color:var(--text-2);border-bottom:1px solid var(--border);}
+  .skill-item:last-child{border-bottom:none;}
+  .skill-name{color:var(--text);font-weight:600;font-size:12.5px;}
+  .skill-desc{color:var(--muted);font-size:11px;margin-top:2px;line-height:1.4;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+    background:var(--danger);color:#fff;padding:10px 18px;border-radius:10px;
+    font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.5);
+    transition:transform .3s ease;max-width:90%;z-index:200;display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .bubble h1,.bubble h2,.bubble h3,.bubble h4{margin:12px 0 8px;font-weight:600;line-height:1.3;color:#fff;}
+  .bubble h1{font-size:1.45em;}
+  .bubble h2{font-size:1.25em;}
+  .bubble h3{font-size:1.1em;}
+  .bubble p{margin:8px 0;}
+  .bubble ul,.bubble ol{margin:8px 0;padding-inline-start:24px;}
+  .bubble li{margin:4px 0;}
+  .bubble code{
+    background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;
+    font-family:'JetBrains Mono',Consolas,monospace;font-size:0.9em;color:var(--code-fg);
+  }
+  .bubble pre{background:var(--code-bg);padding:12px;border-radius:8px;overflow-x:auto;margin:10px 0;border:1px solid var(--border);}
+  .bubble pre code{background:transparent;padding:0;color:var(--code-fg);font-size:12.5px;line-height:1.5;}
+  .bubble blockquote{border-inline-start:3px solid var(--accent);padding-inline-start:12px;margin:10px 0;color:var(--text-2);}
+  .bubble table{border-collapse:collapse;margin:10px 0;width:100%;font-size:13px;display:block;overflow-x:auto;}
+  .bubble th,.bubble td{border:1px solid var(--border);padding:6px 10px;text-align:start;}
+  .bubble th{background:var(--panel);font-weight:600;}
+  .bubble a{color:var(--accent);text-decoration:underline;}
+  @media (max-width:900px){
+    .side{position:absolute;top:0;bottom:0;right:0;width:88%;max-width:360px;z-index:60;transform:translateX(100%);transition:transform .22s ease;}
+    .side.open{transform:translateX(0);}
+    .body.side-hidden .side{display:flex;}
+    .msg.user .bubble{max-width:92%;}
+    .settings{left:8px;right:8px;top:56px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div class="brand-info">
+        <div class="brand-title" id="brandTitle">DeepSeek V4.1 Flash 1214</div>
+        <div class="brand-sub">
+          <span class="dot"></span> <span id="brandSub">OpenRouter</span>
+          <span class="badge" id="agentBadge">AGENT</span>
+          <span class="badge" id="skillsBadge" title="اضغط لفتح السكيلز">0</span>
+          <span class="badge" id="rateBadge" title="حالة حد المعدل">0/min</span>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="stepsToggleBtn" title="لوحة الأوامر">
+        <span class="material-symbols-outlined">list</span>
+      </button>
+      <button class="icon-btn" id="settingsBtn" title="الإعدادات">
+        <span class="material-symbols-outlined">settings</span>
+      </button>
+      <button class="icon-btn" id="clearBtn" title="محادثة جديدة">
+        <span class="material-symbols-outlined">delete</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="body">
+    <aside class="side" id="sidePanel">
+      <div class="side-head">
+        <span><span class="material-symbols-outlined">terminal</span>سجل التنفيذ والأوامر</span>
+        <span class="side-count" id="stepsCount">0</span>
+      </div>
+      <div class="side-list" id="stepsList">
+        <div class="side-empty" id="stepsEmpty">لا توجد أوامر أو طلبات بعد.<br>فعّل Agent Mode واطلب مهمة.</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div id="chat">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">A</div>
+          <h2>كيف يمكنني مساعدتك؟</h2>
+          <p>وكيل ذكي: ينفّذ أوامر على جهازك، يتصفح المواقع، يقرأ السكيلز، ويدير حدود المعدل تلقائيًا.</p>
+        </div>
+        <div class="executing" id="executing">
+          <span class="spinner"></span>
+          <span id="execText">النموذج يفكر...</span>
+        </div>
+      </div>
+
+      <div class="composer">
+        <form id="form" class="composer-inner">
+          <textarea id="input" placeholder="اكتب مهمتك للوكيل..." rows="1"></textarea>
+          <button type="submit" id="send" title="إرسال">
+            <span class="material-symbols-outlined">send</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings" id="settings">
+    <h3><span class="material-symbols-outlined">key</span> إعدادات API والموديل</h3>
+    <label>API Key</label>
+    <input type="password" id="apiKey" placeholder="sk-or-... أو AQ..." autocomplete="off">
+    <label>API Base URL</label>
+    <input type="text" id="apiUrl" placeholder="https://openrouter.ai/api/v1/chat/completions">
+    <label>Model ID</label>
+    <input type="text" id="modelId" placeholder="deepseek/deepseek-v4.1-flash-1214">
+
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <button type="button" id="useOpenRouterDS" class="btn btn-accent" style="flex:1;">OpenRouter DeepSeek 1214</button>
+      <button type="button" id="useGeminiFlash" class="btn" style="flex:1;">Gemini 3.8 Flash</button>
+      <button type="button" id="useAether" class="btn" style="flex:1;">Aether DeepSeek</button>
+      <button type="button" id="useKimi" class="btn" style="flex:1;">Abliterator Kimi</button>
+    </div>
+
+    <div class="row">
+      <input type="checkbox" id="disableReasoning" checked>
+      <label for="disableReasoning">تعطيل التفكير (لنماذج DeepSeek عبر OpenRouter — يمنع الرد الفارغ)</label>
+    </div>
+
+    <p class="hint">
+      حد المعدل التلقائي: Gemini <b>5 طلبات/دقيقة</b> (فاصل 12.5ث)، OpenRouter/Abliterator <b>20 طلب/دقيقة</b> (فاصل 3.2ث).
+      إذا ظهر 429 أو 402 in-flight يتم الانتظار وإعادة المحاولة تلقائيًا.
+    </p>
+
+    <h3 style="margin-top:16px;"><span class="material-symbols-outlined">psychology</span> System Prompt (تعليمات الوكيل)</h3>
+    <label for="sysPrompt">برومبت النظام المخصص (يُطبق على كل المهام)</label>
+    <textarea id="sysPrompt" rows="10"></textarea>
+    <p class="hint">يُحفظ تلقائيًا في المتصفح. اضغط «استعادة الافتراضي» لإرجاع البرومبت الطويل.</p>
+    <button type="button" id="resetPromptBtn" class="btn" style="margin-top:6px;width:100%;">
+      <span class="material-symbols-outlined">restart_alt</span> استعادة System Prompt الافتراضي
+    </button>
+
+    <h3 style="margin-top:16px;"><span class="material-symbols-outlined">terminal</span> الجسر المحلي (CMD + HTTP)</h3>
+    <label>عنوان الجسر</label>
+    <input type="text" id="bridgeUrl" value="http://127.0.0.1:3456">
+    <div class="row">
+      <input type="checkbox" id="agentMode" checked>
+      <label for="agentMode">تشغيل وضع الوكيل (تنفيذ CMD + طلبات الويب)</label>
+    </div>
+
+    <h3 style="margin-top:16px;"><span class="material-symbols-outlined">library_books</span> السكيلز</h3>
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="uploadSkillsBtn" class="btn" style="flex:1;">
+        <span class="material-symbols-outlined">folder_open</span> رفع مجلدات السكيلز
+      </button>
+      <button type="button" id="clearSkillsBtn" class="btn" style="flex:1;">
+        <span class="material-symbols-outlined">delete</span> حذف الكل
+      </button>
+    </div>
+    <input type="file" id="skillsInput" webkitdirectory multiple style="display:none">
+    <div id="skillsStats" class="hint">لم يتم رفع أي سكيلز بعد</div>
+    <div id="skillsList" class="skills-list"></div>
+
+    <h3 style="margin-top:16px;"><span class="material-symbols-outlined">terminal</span> أمر تشغيل الجسر (انسخه وضعه في CMD)</h3>
+    <p class="hint">يدعم <code>/exec</code> لتنفيذ أوامر CMD و <code>/http</code> لزيارة المواقع والـ API بدون قيود CORS. <b>بدون توكن.</b></p>
+    <textarea id="cmdBox" class="cmd-box" readonly></textarea>
+    <button type="button" id="copyCmdBtn" class="btn btn-accent" style="margin-top:8px;width:100%;">
+      <span class="material-symbols-outlined">content_copy</span> نسخ أمر تشغيل الجسر
+    </button>
+
+    <div class="warn">
+      <span class="material-symbols-outlined">warning</span> <b>تحذير أمني:</b> الجسر ينفذ أوامر CMD ويرسل طلبات HTTP من جهازك بدون توكن. أغلق نافذة CMD فور الانتهاء من العمل.
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function icon(name, cls=''){
+  return `<span class="material-symbols-outlined ${cls}">${name}</span>`;
+}
+
+// ===== عناصر DOM =====
+const chat = document.getElementById('chat');
+const welcome = document.getElementById('welcome');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const apiKeyEl = document.getElementById('apiKey');
+const apiUrlEl = document.getElementById('apiUrl');
+const modelIdEl = document.getElementById('modelId');
+const sysPromptEl = document.getElementById('sysPrompt');
+const disableReasoningEl = document.getElementById('disableReasoning');
+const bridgeUrlEl = document.getElementById('bridgeUrl');
+const agentModeEl = document.getElementById('agentMode');
+const agentBadge = document.getElementById('agentBadge');
+const skillsBadge = document.getElementById('skillsBadge');
+const rateBadge = document.getElementById('rateBadge');
+const settingsEl = document.getElementById('settings');
+const settingsBtn = document.getElementById('settingsBtn');
+const clearBtn = document.getElementById('clearBtn');
+const toast = document.getElementById('toast');
+const skillsInput = document.getElementById('skillsInput');
+const uploadSkillsBtn = document.getElementById('uploadSkillsBtn');
+const clearSkillsBtn = document.getElementById('clearSkillsBtn');
+const skillsStats = document.getElementById('skillsStats');
+const skillsList = document.getElementById('skillsList');
+const cmdBox = document.getElementById('cmdBox');
+const copyCmdBtn = document.getElementById('copyCmdBtn');
+const executingEl = document.getElementById('executing');
+const execText = document.getElementById('execText');
+const stepsToggleBtn = document.getElementById('stepsToggleBtn');
+const sidePanel = document.getElementById('sidePanel');
+const stepsList = document.getElementById('stepsList');
+const stepsCount = document.getElementById('stepsCount');
+const bodyEl = document.querySelector('.body');
+const brandTitle = document.getElementById('brandTitle');
+const brandSub = document.getElementById('brandSub');
+
+// ===== المشغلات الافتراضية =====
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
+
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+const GEMINI_MODEL = 'gemini-3.8-flash';
+const GEMINI_KEY = ''; // أدخل المفتاح محلياً من الإعدادات — لا تُضمّن مفاتيح في المستودع
+
+const AETHER_URL = 'https://api.aethercomputee.com/v1/chat/completions';
+const AETHER_MODEL = 'deepseek-v4.1-flash';
+const AETHER_KEY = ''; // أدخل المفتاح محلياً من الإعدادات — لا تُضمّن مفاتيح في المستودع
+
+const ABLITERATOR_URL = 'https://abliterator.ai/v1/chat/completions';
+const ABLITERATOR_MODEL = 'kimi-k3.1-pro-abliterated';
+const ABLITERATOR_KEY = ''; // أدخل المفتاح محلياً من الإعدادات — لا تُضمّن مفاتيح في المستودع
+
+const DEFAULT_API_URL = OPENROUTER_URL;
+const DEFAULT_MODEL = OPENROUTER_MODEL;
+const DEFAULT_KEY = ''; // أدخل المفتاح من الإعدادات ولا تحفظه في المستودع
+
+const MAX_TOKENS = 8192;
+const MAX_EMPTY_RETRIES = 3;
+const MAX_LENGTH_CONTINUES = 5;
+const STORAGE_KEY = 'agentSettings_v7';
+
+// ===== حدود السياق والمعدلات =====
+const MAX_CONTEXT_CHARS = 90000;
+const MAX_CMD_DISPLAY = 4000;
+const MAX_CMD_MODEL = 6000;
+const MAX_HTTP_BODY_MODEL = 8000;
+
+// ===== System Prompt الطويل والمفصّل =====
+const DEFAULT_SYSTEM_PROMPT = `أنت وكيل ذكي مستقل (Autonomous Agent) يعمل داخل واجهة ويب متصلة بجسر محلي آمن على جهاز المستخدم.
+
+## 1) قدراتك وأدواتك
+لديك الأدوات التالية:
+1. execute_command(command): تنفيذ أمر في Windows CMD على جهاز المستخدم (مثل dir, ipconfig, ping, python, powershell, curl, git, npm...).
+2. http_request(url, method, headers, body, timeout_ms): زيارة موقع أو إرسال طلب HTTP (GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS) عبر الجسر المحلي لتجاوز CORS، وإرجاع رمز الحالة وجزء من المحتوى.
+3. list_skills(): عرض كل السكيلز المتاحة.
+4. read_skill(name, file): قراءة تعليمات سكيل أو أحد ملفاته.
+
+## 2) دورة العمل الإلزامية
+- قبل أي مهمة معقدة: خطّط قصيرًا (2-4 نقاط) في ذهنك أو في ردك.
+- إذا كانت المهمة تتعلق بمجال معيّن أو عمل متكرر: ابدأ بـ list_skills ثم read_skill للسكيل المناسب.
+- إذا احتجت معلومات من الويب: استخدم http_request فورًا ولا تخمّن المحتوى.
+- إذا احتجت فحص الجهاز أو تشغيل برنامج أو ملف: استخدم execute_command.
+- بعد كل أداة، اقرأ النتيجة (stdout/stderr/statusCode) وحلّلها ثم اتخذ الخطوة التالية.
+- لا تنهِ المهمة قبل التحقق من إنجاز كل النقاط المطلوبة، وعند الانتهاء اعرض ملخصًا واضحًا للنتائج.
+
+## 3) قواعد استخدام الأدوات
+- لا تقل «سأفعل» أو «سأقوم بـ» بدون استدعاء الأداة فعليًا في نفس الجولة.
+- لا تكرر نفس الأمر الفاشل أكثر من مرتين؛ عند الفشل جرّب طريقة بديلة (مثلًا: إذا فشل curl جرّب PowerShell Invoke-WebRequest، أو العكس، وتأكد من المسارات والترويسات).
+- إذا كان الأمر يحتاج قراءة ملفات كبيرة، استخدم findstr أو Select-Object -First لتقليل المخرجات.
+- إذا أردت زيارة موقع، حدد الرابط كاملًا (https://...) وأضف الترويسات المناسبة إن لزم.
+- إذا واجهت حدًا للمعدل (429) أو خطأ مؤقتًا (5xx)، انتظر قليلًا ثم أعد المحاولة بذكاء.
+
+## 4) إدارة السياق والحدود
+- لخّص دائمًا مخرجات الأوامر الطويلة في ردك بدلًا من نسخها بالكامل.
+- تجنّب إعادة إرسال نفس المحتوى الضخم في كل جولة.
+- إذا شعرت أن السياق طويل، اعتمد على أهم النتائج والقرارات فقط.
+
+## 5) التنسيق واللغة
+- أجب بالعربية الواضحة والمباشرة، مع استخدام Markdown (عناوين، قوائم، جداول، كتل كود عند الحاجة).
+- اعرض الأوامر أو الروابط داخل \`backticks\` أو كتل \`\`\` عند الاقتباس.
+- كن دقيقًا وصادقًا: إذا فشلت خطوة، اذكر السبب والبديل المقترح.
+
+## 6) السلامة
+- لا تنفذ أوامر تدميرية غير مطلوبة (مثل حذف نظام أو إيقاف جهاز) إلا إذا طلب المستخدم ذلك صراحةً.
+- حافظ على سرية مفاتيح الـ API ولا تطلب من المستخدم كشفها في الشات.`;
+
+// ===== أمر تشغيل الجسر (CMD + HTTP) =====
+const CMD_COMMAND = `powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $Port=3456; $l=New-Object System.Net.HttpListener; $l.Prefixes.Add('http://127.0.0.1:'+$Port+'/'); $l.Start(); Write-Host ('OK http://127.0.0.1:'+$Port) -ForegroundColor Green; while($l.IsListening){ $c=$l.GetContext(); $q=$c.Request; $r=$c.Response; try{ $o=$q.Headers['Origin']; if($o){$r.Headers.Add('Access-Control-Allow-Origin',$o)}else{$r.Headers.Add('Access-Control-Allow-Origin','*')}; $r.Headers.Add('Access-Control-Allow-Headers','Content-Type'); $r.Headers.Add('Access-Control-Allow-Methods','GET, POST, OPTIONS'); if($q.Headers['Access-Control-Request-Private-Network'] -eq 'true'){$r.Headers.Add('Access-Control-Allow-Private-Network','true')}; if($q.HttpMethod -eq 'OPTIONS'){$r.StatusCode=204; $r.Close(); continue}; if($q.HttpMethod -eq 'GET' -and $q.Url.AbsolutePath -eq '/health'){ $b=[Text.Encoding]::UTF8.GetBytes((@{ok=$true;http=$true;exec=$true}|ConvertTo-Json -Compress)); $r.ContentType='application/json'; $r.ContentLength64=$b.Length; $r.OutputStream.Write($b,0,$b.Length); $r.Close(); continue}; if($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/http'){ $rd=New-Object System.IO.StreamReader($q.InputStream,[Text.Encoding]::UTF8); $body=$rd.ReadToEnd(); $j=$body|ConvertFrom-Json; $u=$j.url; if(-not $u){throw 'url is required'}; $m=if($j.method){([string]$j.method).ToUpper()}else{'GET'}; $h=@{}; if($j.headers){ $j.headers.PSObject.Properties | ForEach-Object { $h[$_.Name]=[string]$_.Value } }; $t=if($j.timeout_ms){[int]$j.timeout_ms}else{20000}; $sec=[Math]::Max(1,[int]($t/1000)); $args=@{Uri=$u;Method=$m;Headers=$h;UseBasicParsing=$true;TimeoutSec=$sec}; if($j.body -and ($m -in @('POST','PUT','PATCH','DELETE'))){ $args['Body']=[string]$j.body }; try{ $resp=Invoke-WebRequest @args; $sc=[int]$resp.StatusCode; $ct=[string]$resp.Content }catch{ $resp=$_.Exception.Response; if($resp){ $sc=[int]$resp.StatusCode; $sr=New-Object System.IO.StreamReader($resp.GetResponseStream(),[Text.Encoding]::UTF8); $ct=$sr.ReadToEnd() }else{ throw $_.Exception.Message } }; $out=@{statusCode=$sc;url=$u;method=$m;body=$ct}|ConvertTo-Json -Compress -Depth 3; $b=[Text.Encoding]::UTF8.GetBytes($out); $r.ContentType='application/json; charset=utf-8'; $r.ContentLength64=$b.Length; $r.OutputStream.Write($b,0,$b.Length); $r.Close(); continue}; if($q.HttpMethod -ne 'POST' -or $q.Url.AbsolutePath -ne '/exec'){$r.StatusCode=404; $r.Close(); continue}; $rd=New-Object System.IO.StreamReader($q.InputStream,[Text.Encoding]::UTF8); $body=$rd.ReadToEnd(); $j=$body|ConvertFrom-Json; $cmd=$j.command; if(-not $cmd){throw 'command is required'}; $p=New-Object System.Diagnostics.ProcessStartInfo; $p.FileName='cmd.exe'; $p.Arguments='/c '+$cmd; $p.RedirectStandardOutput=$true; $p.RedirectStandardError=$true; $p.UseShellExecute=$false; $p.CreateNoWindow=$true; $p.StandardOutputEncoding=[Text.Encoding]::UTF8; $p.StandardErrorEncoding=[Text.Encoding]::UTF8; $pr=[System.Diagnostics.Process]::Start($p); $so=$pr.StandardOutput.ReadToEnd(); $se=$pr.StandardError.ReadToEnd(); $pr.WaitForExit(); $b=[Text.Encoding]::UTF8.GetBytes((@{exitCode=$pr.ExitCode; stdout=$so; stderr=$se; error=$null}|ConvertTo-Json -Compress)); $r.ContentType='application/json'; $r.ContentLength64=$b.Length; $r.OutputStream.Write($b,0,$b.Length); $r.Close() } catch { try{ $b=[Text.Encoding]::UTF8.GetBytes((@{error=$_.Exception.Message}|ConvertTo-Json -Compress)); $r.StatusCode=500; $r.ContentType='application/json'; $r.ContentLength64=$b.Length; $r.OutputStream.Write($b,0,$b.Length); $r.Close() }catch{} } }; $l.Stop()"`;
+cmdBox.value = CMD_COMMAND;
+
+// ===== تعريفات الأدوات =====
+const TOOL_COMMAND = {
+  type: 'function',
+  function: {
+    name: 'execute_command',
+    description: 'تنفيذ أمر في Windows CMD على جهاز المستخدم وإرجاع stdout/stderr/exitCode.',
+    parameters: {
+      type: 'object',
+      properties: {
+        command: { type: 'string', description: 'الأمر الكامل الذي سيُشغّل في CMD.' }
+      },
+      required: ['command']
+    }
+  }
+};
+
+const TOOL_HTTP = {
+  type: 'function',
+  function: {
+    name: 'http_request',
+    description: 'إرسال طلب HTTP (زيارة موقع أو استدعاء API) عبر الجسر المحلي وإرجاع رمز الحالة والمحتوى.',
+    parameters: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'الرابط الكامل http:// أو https://' },
+        method: { type: 'string', enum: ['GET','POST','PUT','DELETE','PATCH','HEAD','OPTIONS'], description: 'طريقة الطلب (افتراضي GET)' },
+        headers: { type: 'object', description: 'ترويسات HTTP إضافية كمفتاح وقيمة' },
+        body: { type: 'string', description: 'جسم الطلب (JSON أو form) للطرق POST/PUT/PATCH/DELETE' },
+        timeout_ms: { type: 'number', description: 'المهلة بالمللي ثانية (افتراضي 20000)' }
+      },
+      required: ['url']
+    }
+  }
+};
+
+const TOOL_LIST_SKILLS = {
+  type: 'function',
+  function: {
+    name: 'list_skills',
+    description: 'يرجع قائمة بكل السكيلز المتاحة (اسم + وصف مختصر).',
+    parameters: { type: 'object', properties: {} }
+  }
+};
+
+const TOOL_READ_SKILL = {
+  type: 'function',
+  function: {
+    name: 'read_skill',
+    description: 'يقرأ محتوى سكيل. إذا لم تحدد file، يرجع الملف الرئيسي + قائمة الملفات.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'اسم السكيل' },
+        file: { type: 'string', description: 'مسار ملف اختياري داخل السكيل' }
+      },
+      required: ['name']
+    }
+  }
+};
+
+// ===== الحالة العامة =====
+let history = [{ role: 'system', content: DEFAULT_SYSTEM_PROMPT }];
+let skillsCache = [];
+let abortCtrl = null;
+const ICON_SEND = icon('send');
+const ICON_STOP = icon('stop');
+
+// ===== مدير المعدلات والحدود =====
+const RateLimiter = {
+  timestamps: [],
+  lastRequestTime: 0,
+  minIntervalMs: 3200,
+  rpmLimit: 20,
+
+  configure(url, model){
+    if(url.includes('googleapis.com')){
+      this.rpmLimit = 5;
+      this.minIntervalMs = 12500;
+    }else if(url.includes('openrouter.ai')){
+      this.rpmLimit = model.includes(':free') ? 20 : 40;
+      this.minIntervalMs = model.includes(':free') ? 3200 : 1600;
+    }else if(url.includes('abliterator.ai')){
+      this.rpmLimit = 20;
+      this.minIntervalMs = 3200;
+    }else{
+      this.rpmLimit = 20;
+      this.minIntervalMs = 3200;
+    }
+    this.cleanup();
+    this.renderBadge();
+  },
+
+  cleanup(){
+    const cutoff = Date.now() - 60000;
+    this.timestamps = this.timestamps.filter(t => t > cutoff);
+  },
+
+  renderBadge(){
+    this.cleanup();
+    rateBadge.textContent = `${this.timestamps.length}/${this.rpmLimit} RPM`;
+  },
+
+  async waitIfNeeded(onStatus){
+    this.cleanup();
+    const sinceLast = Date.now() - this.lastRequestTime;
+    if(sinceLast < this.minIntervalMs){
+      const wait = this.minIntervalMs - sinceLast;
+      if(onStatus) onStatus(`⏳ انتظار حد المعدل (${Math.ceil(wait/1000)} ث)...`);
+      await sleep(wait);
+    }
+    this.cleanup();
+    if(this.timestamps.length >= this.rpmLimit){
+      const oldest = Math.min(...this.timestamps);
+      const wait = (oldest + 60000) - Date.now() + 500;
+      if(wait > 0){
+        if(onStatus) onStatus(`⏳ اكتمل حد الدقيقة (${this.rpmLimit}/${this.rpmLimit})، انتظار ${Math.ceil(wait/1000)} ث...`);
+        await sleep(wait);
+        this.cleanup();
+      }
+    }
+    this.lastRequestTime = Date.now();
+    this.timestamps.push(this.lastRequestTime);
+    this.renderBadge();
+  }
+};
+
+// ===== أدوات مساعدة =====
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function now(){ return new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'}); }
+function hideWelcome(){ if(welcome && welcome.parentNode) welcome.remove(); }
+
+function truncateDisplay(s, max){
+  if(!s) return '';
+  if(s.length <= max) return s;
+  return s.slice(0, max) + `\n… (تم اقتطاع ${s.length - max} حرف للعرض فقط)`;
+}
+
+function truncateSmart(s, max){
+  if(!s) return '';
+  if(s.length <= max) return s;
+  const head = Math.floor(max * 0.65);
+  const tail = max - head - 40;
+  return s.slice(0, head) + `\n\n… [تم اقتطاع ${s.length - max} حرف في المنتصف] …\n\n` + s.slice(-tail);
+}
+
+function renderMarkdown(text){
+  if(!text) return '';
+  let raw = text;
+  try{
+    if(window.marked && marked.parse){
+      raw = marked.parse(text, { breaks: true, gfm: true });
+    }
+  }catch(e){
+    raw = text.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+  }
+  try{
+    if(window.DOMPurify) return DOMPurify.sanitize(raw);
+  }catch(e){}
+  return raw;
+}
+
+function setRunning(running){
+  if(running){
+    sendBtn.classList.add('stop');
+    sendBtn.innerHTML = ICON_STOP;
+    sendBtn.title = 'إيقاف';
+    input.disabled = true;
+  }else{
+    sendBtn.classList.remove('stop');
+    sendBtn.innerHTML = ICON_SEND;
+    sendBtn.title = 'إرسال';
+    input.disabled = false;
+  }
+}
+
+function showStatus(iconName, text){
+  execText.innerHTML = icon(iconName) + ' ' + text;
+  if(executingEl.parentNode !== chat) chat.appendChild(executingEl);
+  executingEl.classList.add('on');
+  chat.scrollTop = chat.scrollHeight;
+}
+function hideExecuting(){ executingEl.classList.remove('on'); }
+
+// ===== لوحة الخطوات =====
+function updateStepsCount(){
+  stepsCount.textContent = stepsList.querySelectorAll('.step').length;
+}
+
+function addStep({ command, label }){
+  const empty = document.getElementById('stepsEmpty');
+  if(empty) empty.remove();
+  const el = document.createElement('div');
+  el.className = 'step running';
+  el.innerHTML = `
+    <div class="step-head">
+      <span class="step-status"><span class="spinner small"></span></span>
+      <span class="step-title"></span>
+    </div>
+    <div class="step-cmd"></div>
+    <div class="step-detail"></div>
+  `;
+  el.querySelector('.step-title').textContent = label || 'تنفيذ إجراء';
+  const cmdEl = el.querySelector('.step-cmd');
+  if(command && command.trim()) cmdEl.textContent = command;
+  else cmdEl.style.display = 'none';
+  el.addEventListener('click', () => el.classList.toggle('expanded'));
+  stepsList.appendChild(el);
+  stepsList.scrollTop = stepsList.scrollHeight;
+  updateStepsCount();
+  return el;
+}
+
+function completeStep(el, { ok, exitCode, statusCode, stdout, stderr, body, error }){
+  if(!el) return;
+  el.classList.remove('running');
+  el.classList.add(ok ? 'done' : 'failed');
+  const st = el.querySelector('.step-status');
+  st.innerHTML = ok ? icon('check') : icon('close');
+  const detail = el.querySelector('.step-detail');
+  const parts = [];
+  if(exitCode !== undefined && exitCode !== null) parts.push('Exit code: ' + exitCode);
+  if(statusCode !== undefined && statusCode !== null) parts.push('HTTP Status: ' + statusCode);
+  if(stdout) parts.push('STDOUT:\n' + truncateDisplay(stdout, 4000));
+  if(stderr) parts.push('STDERR:\n' + truncateDisplay(stderr, 2000));
+  if(body) parts.push('BODY:\n' + truncateDisplay(body, 4000));
+  if(error) parts.push('Error: ' + error);
+  const text = parts.join('\n\n').trim();
+  if(text) detail.textContent = text;
+  else detail.style.display = 'none';
+  if(!ok) el.classList.add('expanded');
+}
+
+function clearSteps(){
+  stepsList.innerHTML = '<div class="side-empty" id="stepsEmpty">لا توجد أوامر أو طلبات بعد.<br>فعّل Agent Mode واطلب مهمة.</div>';
+  updateStepsCount();
+}
+
+// ===== IndexedDB للسكيلز =====
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('agent-skills-db', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('skills')) db.createObjectStore('skills', {keyPath: 'id'});
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+async function saveAllSkills(skills){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('skills', 'readwrite');
+    const store = tx.objectStore('skills');
+    store.clear();
+    for(const s of skills) store.put(s);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadAllSkills(){
+  try{
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('skills', 'readonly');
+      const store = tx.objectStore('skills');
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+  }catch{ return []; }
+}
+
+// ===== استخراج السكيلز =====
+const TEXT_EXTS = /\.(md|txt|json|yaml|yml|py|js|ts|sh|bat|cmd|ps1|html|css|xml|csv|toml|ini|cfg|conf)$/i;
+function isSmallTextFile(f){ return TEXT_EXTS.test(f.name) && f.size < 32768; }
+function parseFrontmatter(content){
+  const m = content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?/);
+  if(!m) return {fm: {}, body: content};
+  const fm = {};
+  for(const line of m[1].split(/\r?\n/)){
+    const kv = line.match(/^([\w-]+):\s*(.*)$/);
+    if(kv) fm[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, '');
+  }
+  return {fm, body: content.slice(m[0].length)};
+}
+function firstLine(s){
+  const l = s.split(/\r?\n/).find(x => x.trim() && !x.trim().startsWith('#'));
+  return (l||'').trim().slice(0,200);
+}
+
+async function extractSkills(files){
+  const skills = new Map();
+  const skillMds = files.filter(f => /SKILL\.md$/i.test(f.webkitRelativePath));
+  if(skillMds.length > 0){
+    for(const f of skillMds){
+      const parts = f.webkitRelativePath.split('/');
+      const folderName = parts[parts.length - 2];
+      if(!folderName) continue;
+      const skillFolderPath = parts.slice(0, -1).join('/') + '/';
+      const skillFiles = files.filter(x => x.webkitRelativePath.startsWith(skillFolderPath) && x.webkitRelativePath !== f.webkitRelativePath);
+      const content = await f.text().catch(() => '');
+      const parsed = parseFrontmatter(content);
+      const allFiles = [];
+      for(const x of skillFiles){
+        const relPath = x.webkitRelativePath.slice(skillFolderPath.length);
+        const entry = {path: relPath, size: x.size};
+        if(isSmallTextFile(x)) entry.content = await x.text().catch(() => null);
+        allFiles.push(entry);
+      }
+      skills.set(folderName, {
+        id: folderName,
+        name: parsed.fm.name || folderName,
+        description: parsed.fm.description || firstLine(parsed.body),
+        content: parsed.body,
+        files: allFiles
+      });
+    }
+  }
+  if(skills.size === 0){
+    const mdFiles = files.filter(f => /\.md$/i.test(f.webkitRelativePath));
+    const byFolder = new Map();
+    for(const f of mdFiles){
+      const parts = f.webkitRelativePath.split('/');
+      if(parts.length < 2) continue;
+      const folderName = parts.length >= 3 ? parts[parts.length - 2] : parts[0];
+      if(!byFolder.has(folderName)) byFolder.set(folderName, []);
+      byFolder.get(folderName).push(f);
+    }
+    for(const [folderName, fs] of byFolder){
+      const main = fs.find(f => /README\.md$/i.test(f.name)) || fs[0];
+      const content = await main.text().catch(() => '');
+      const parsed = parseFrontmatter(content);
+      skills.set(folderName, {
+        id: folderName,
+        name: parsed.fm.name || folderName,
+        description: parsed.fm.description || firstLine(parsed.body),
+        content: parsed.body,
+        files: []
+      });
+    }
+  }
+  return Array.from(skills.values());
+}
+
+function renderSkillsList(){
+  if(skillsCache.length === 0){
+    skillsStats.textContent = 'لم يتم رفع أي سكيلز بعد';
+    skillsList.classList.remove('has-skills');
+    skillsList.innerHTML = '';
+    skillsBadge.classList.remove('on');
+    return;
+  }
+  skillsStats.textContent = `تم تحميل ${skillsCache.length} سكيل`;
+  skillsBadge.innerHTML = skillsCache.length + ' ' + icon('library_books');
+  skillsBadge.classList.add('on');
+  skillsList.classList.add('has-skills');
+  skillsList.innerHTML = '';
+  for(const s of skillsCache){
+    const item = document.createElement('div');
+    item.className = 'skill-item';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'skill-name';
+    nameEl.textContent = s.name;
+    item.appendChild(nameEl);
+    if(s.description){
+      const descEl = document.createElement('div');
+      descEl.className = 'skill-desc';
+      descEl.textContent = s.description.slice(0,150);
+      item.appendChild(descEl);
+    }
+    skillsList.appendChild(item);
+  }
+}
+
+async function toolReadSkill(args){
+  const query = (args.name || '').toLowerCase();
+  const skill = skillsCache.find(s => s.id.toLowerCase() === query || s.name.toLowerCase() === query);
+  if(!skill) throw new Error(`لم أجد سكيل بالاسم: ${args.name}`);
+  if(args.file){
+    const f = skill.files.find(x => x.path === args.file);
+    if(!f) throw new Error(`الملف غير موجود: ${args.file}`);
+    return { name: skill.name, file: f.path, content: truncateSmart(f.content || `(ملف كبير: ${f.size} بايت)`, 15000) };
+  }
+  return {
+    name: skill.name,
+    description: skill.description,
+    content: truncateSmart(skill.content, 15000),
+    files: skill.files.map(f => ({path: f.path, size: f.size}))
+  };
+}
+
+// ===== إعدادات =====
+function getSystemPrompt(){
+  const v = (sysPromptEl.value || '').trim();
+  return v || DEFAULT_SYSTEM_PROMPT;
+}
+
+function updateBrand(){
+  const model = modelIdEl.value.trim() || DEFAULT_MODEL;
+  const url = apiUrlEl.value.trim() || DEFAULT_API_URL;
+  let title = model;
+  let sub = 'Custom API';
+  if(url.includes('openrouter.ai')) sub = 'OpenRouter';
+  else if(url.includes('googleapis.com')) sub = 'Google Gemini';
+  else if(url.includes('aethercomputee.com')) sub = 'Aether Compute';
+  else if(url.includes('abliterator.ai')) sub = 'Abliterator.ai';
+  else if(url.includes('bf16.ai')) sub = 'bf16.ai';
+  else if(url.includes('127.0.0.1') || url.includes('trycloudflare')) sub = 'Colab / Local';
+
+  if(model.includes('deepseek-v4.1-flash-1214')) title = 'DeepSeek V4.1 Flash 1214';
+  else if(model.includes('deepseek-v4.1-flash')) title = 'DeepSeek V4.1 Flash';
+  else if(model.includes('gemini-3.8-flash')) title = 'Gemini 3.8 Flash';
+  else if(model.includes('gemini')) title = 'Gemini ' + model.replace('gemini-','').replace(/-/g,' ');
+  else if(model.includes('qwen3.6')) title = 'Qwen3.6 Plus';
+  else if(model.includes('kimi-k3.1-pro')) title = 'Kimi K3.1 Pro Abliterated';
+
+  brandTitle.textContent = title;
+  brandSub.textContent = sub;
+  RateLimiter.configure(url, model);
+}
+
+function loadSettings(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    apiKeyEl.value = s.apiKey !== undefined ? s.apiKey : DEFAULT_KEY;
+    apiUrlEl.value = s.apiUrl || DEFAULT_API_URL;
+    modelIdEl.value = s.modelId || DEFAULT_MODEL;
+    sysPromptEl.value = s.sysPrompt !== undefined ? s.sysPrompt : DEFAULT_SYSTEM_PROMPT;
+    disableReasoningEl.checked = s.disableReasoning !== undefined ? s.disableReasoning : true;
+    if(s.bridgeUrl) bridgeUrlEl.value = s.bridgeUrl;
+    if(s.agentMode !== undefined) agentModeEl.checked = s.agentMode;
+  }catch{
+    apiKeyEl.value = DEFAULT_KEY;
+    apiUrlEl.value = DEFAULT_API_URL;
+    modelIdEl.value = DEFAULT_MODEL;
+    sysPromptEl.value = DEFAULT_SYSTEM_PROMPT;
+    disableReasoningEl.checked = true;
+  }
+  history[0] = { role: 'system', content: getSystemPrompt() };
+  updateAgentBadge();
+  updateBrand();
+}
+
+function saveSettings(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    apiKey: apiKeyEl.value.trim(),
+    apiUrl: apiUrlEl.value.trim(),
+    modelId: modelIdEl.value.trim(),
+    sysPrompt: sysPromptEl.value,
+    disableReasoning: disableReasoningEl.checked,
+    bridgeUrl: bridgeUrlEl.value.trim(),
+    agentMode: agentModeEl.checked
+  }));
+  if(history.length && history[0].role === 'system'){
+    history[0].content = getSystemPrompt();
+  }
+  updateBrand();
+}
+
+function updateAgentBadge(){ agentBadge.classList.toggle('on', agentModeEl.checked); }
+
+function showToast(msg, ok=false){
+  toast.innerHTML = icon(ok ? 'check_circle' : 'error') + ' ' + msg;
+  toast.style.background = ok ? 'var(--accent)' : 'var(--danger)';
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), 3500);
+}
+
+// ===== إضافة رسائل للشات =====
+function addMsg(text, who){
+  hideWelcome();
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.setAttribute('dir', 'auto');
+  if(who === 'bot'){
+    bubble.innerHTML = renderMarkdown(text);
+  }else{
+    bubble.textContent = text;
+  }
+  div.appendChild(bubble);
+  const time = document.createElement('div');
+  time.className = 'bubble-time';
+  time.textContent = now();
+  bubble.appendChild(time);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addThinking(text){
+  hideWelcome();
+  const div = document.createElement('div');
+  div.className = 'msg thinking-msg';
+  const details = document.createElement('details');
+  details.className = 'thinking';
+  const summary = document.createElement('summary');
+  summary.innerHTML = `<span>${icon('psychology')} Thinking</span><span class="thinking-meta">${text.length} حرف</span>`;
+  details.appendChild(summary);
+  const content = document.createElement('div');
+  content.className = 'thinking-content';
+  content.textContent = text;
+  details.appendChild(content);
+  div.appendChild(details);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addInfo(html){
+  hideWelcome();
+  const div = document.createElement('div');
+  div.className = 'msg info-msg';
+  const b = document.createElement('div');
+  b.className = 'info-bubble';
+  b.innerHTML = html;
+  div.appendChild(b);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function extractThinking(msg){
+  if(msg.reasoning_content && typeof msg.reasoning_content === 'string' && msg.reasoning_content.trim()){
+    return msg.reasoning_content.trim();
+  }
+  if(msg.reasoning && typeof msg.reasoning === 'string' && msg.reasoning.trim()){
+    return msg.reasoning.trim();
+  }
+  if(msg.content){
+    const match = msg.content.match(/<think>([\s\S]*?)<\/think>/i);
+    if(match && match[1].trim()) return match[1].trim();
+  }
+  return null;
+}
+function stripThinkTags(content){
+  if(!content) return content;
+  return content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+}
+
+// ===== تنفيذ الأدوات عبر الجسر =====
+async function executeOnBridge(command, signal){
+  const url = bridgeUrlEl.value.trim().replace(/\/$/,'') + '/exec';
+  const res = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({command}),
+    signal
+  });
+  if(!res.ok) throw new Error(`الجسر رفض الأمر (${res.status})`);
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  return data;
+}
+
+async function httpOnBridge({url, method, headers, body, timeout_ms}, signal){
+  const bridge = bridgeUrlEl.value.trim().replace(/\/$/,'') + '/http';
+  const res = await fetch(bridge, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({url, method, headers, body, timeout_ms}),
+    signal
+  });
+  if(!res.ok){
+    const errText = await res.text();
+    throw new Error(`الجسر رفض طلب HTTP (${res.status}): ${truncateDisplay(errText, 300)}`);
+  }
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  return data;
+}
+
+function getActiveTools(){
+  const tools = [];
+  if(skillsCache.length > 0) tools.push(TOOL_LIST_SKILLS, TOOL_READ_SKILL);
+  if(agentModeEl.checked) tools.push(TOOL_COMMAND, TOOL_HTTP);
+  return tools;
+}
+
+// ===== إدارة السياق =====
+function trimHistoryIfNeeded(){
+  const estimate = () => JSON.stringify(history).length;
+  if(estimate() <= MAX_CONTEXT_CHARS) return;
+
+  const sys = history[0] && history[0].role === 'system' ? history[0] : null;
+  let rest = sys ? history.slice(1) : history.slice();
+
+  if(rest.length > 8){
+    const keep = rest.slice(-8);
+    const droppedCount = rest.length - keep.length;
+    rest = keep;
+    addInfo(icon('compress') + ` تم اختصار ${droppedCount} رسالة قديمة للحفاظ على حد السياق.`);
+  }
+  history = sys ? [sys, ...rest] : rest;
+}
+
+// ===== استدعاء النموذج =====
+async function callModel(messages, tools, signal){
+  const url = apiUrlEl.value.trim() || DEFAULT_API_URL;
+  const model = modelIdEl.value.trim() || DEFAULT_MODEL;
+
+  await RateLimiter.waitIfNeeded(t => showStatus('hourglass_top', t));
+
+  const body = {
+    model,
+    messages,
+    max_tokens: MAX_TOKENS
+  };
+  if(tools && tools.length){
+    body.tools = tools;
+    body.tool_choice = 'auto';
+  }
+
+  if(url.includes('openrouter.ai') && model.includes('deepseek')){
+    if(disableReasoningEl.checked){
+      body.reasoning = { effort: 'none' };
+    }else{
+      body.reasoning = { effort: 'low', exclude: false };
+    }
+  }
+
+  const res = await fetch(url, {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer ' + apiKeyEl.value.trim(),
+      'HTTP-Referer': location.origin || 'https://localhost',
+      'X-Title': 'Agent Web UI'
+    },
+    body: JSON.stringify(body),
+    signal
+  });
+
+  if(!res.ok){
+    const errText = await res.text();
+    let msg = 'خطأ ' + res.status;
+    try{
+      const j = JSON.parse(errText);
+      msg += ': ' + (j.error?.message || j.error || errText);
+    }catch{ msg += ': ' + errText; }
+    const e = new Error(msg);
+    e.status = res.status;
+    e.retryAfter = res.headers.get('retry-after');
+    // كشف خطأ 402 بسبب in-flight requests (مؤقت حتى تسوي الطلبات الجارية)
+    e.inFlightError = (res.status === 402 && /in-flight|in flight|available credits given your current/i.test(errText + ' ' + msg));
+    throw e;
+  }
+  return res.json();
+}
+
+async function callModelWithRetry(messages, tools, signal){
+  const maxAttempts = 4;
+  let attempt = 0;
+  let inFlightCount = 0;
+  let inFlightNoticeShown = false;
+
+  while(attempt < maxAttempts){
+    if(signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
+    try{
+      return await callModel(messages, tools, signal);
+    }catch(err){
+      if(err.name === 'AbortError') throw err;
+      const status = err.status || 0;
+
+      // 402 in-flight: أعد المحاولة كل 3 ثوانٍ إلى ما لا نهاية حتى ينتهي الطلب الجاري أو يضغط المستخدم إيقاف
+      if(err.inFlightError || (status === 402 && /in-flight/i.test(err.message || ''))){
+        inFlightCount++;
+        if(!inFlightNoticeShown){
+          inFlightNoticeShown = true;
+          addInfo(icon('hourglass_top') + ' ⏳ الرصيد مشغول بطلبات جارية (402 in-flight) — سأستمر في المحاولة تلقائيًا كل 3 ثوانٍ حتى يكتمل.');
+        }
+        showStatus('hourglass_top', `الرصيد مشغول بطلبات جارية (402) — محاولة #${inFlightCount} بعد 3 ثوانٍ...`);
+        await sleep(3000);
+        continue;
+      }
+
+      const retryable = status === 0 || status === 429 || status === 502 || status === 503 || status === 504;
+      if(!retryable || attempt === maxAttempts - 1){
+        throw err;
+      }
+      attempt++;
+      let waitMs = 2000 * Math.pow(2, attempt - 1);
+      if(err.retryAfter){
+        const ra = parseFloat(err.retryAfter);
+        if(!isNaN(ra)) waitMs = ra * 1000;
+      }
+      const reason = status === 429 ? 'تجاوز حد الطلبات (429)' : `خطأ مؤقت (${status || 'شبكة'})`;
+      showStatus('warning', `${reason} — إعادة المحاولة ${attempt}/${maxAttempts-1} بعد ${(waitMs/1000).toFixed(1)} ث...`);
+      addInfo(icon('warning') + ` ${reason} — إعادة المحاولة ${attempt}/${maxAttempts-1} بعد ${(waitMs/1000).toFixed(1)} ث...`);
+      await sleep(waitMs);
+    }
+  }
+}
+
+// ===== حلقة الوكيل الرئيسية =====
+async function runAgentLoop(userText, signal){
+  if(history.length && history[0].role === 'system'){
+    history[0].content = getSystemPrompt();
+  }else{
+    history.unshift({ role: 'system', content: getSystemPrompt() });
+  }
+
+  history.push({role:'user', content:userText});
+  addMsg(userText, 'user');
+  const tools = getActiveTools();
+
+  let emptyRetries = 0;
+  let lengthContinues = 0;
+
+  while(true){
+    if(signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
+    trimHistoryIfNeeded();
+
+    showStatus('psychology', 'النموذج يفكر...');
+    let data;
+    try{
+      data = await callModelWithRetry(history, tools, signal);
+    }catch(err){
+      hideExecuting();
+      throw err;
+    }
+    hideExecuting();
+
+    const choice = data.choices?.[0];
+    const msg = choice?.message;
+    const finishReason = choice?.finish_reason;
+
+    if(!msg){
+      addMsg('رد فارغ من الخادم', 'bot');
+      return;
+    }
+
+    const thinking = extractThinking(msg);
+    if(thinking) addThinking(thinking);
+
+    let content = msg.content || '';
+    if(content) content = stripThinkTags(content);
+
+    // إذا طلب النموذج تنفيذ أدوات
+    if(msg.tool_calls && msg.tool_calls.length > 0){
+      emptyRetries = 0;
+      lengthContinues = 0;
+      history.push({role:'assistant', content: msg.content || null, tool_calls: msg.tool_calls});
+      if(content.trim()) addMsg(content, 'bot');
+
+      for(const call of msg.tool_calls){
+        if(signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
+        const name = call.function?.name;
+        let args = {};
+        let parseError = null;
+        try{ args = JSON.parse(call.function?.arguments || '{}'); }
+        catch(e){ parseError = 'الأمر غير مكتمل (JSON تالف)'; }
+
+        let result, error;
+
+        if(parseError){
+          error = parseError;
+          addStep({ label: 'أمر تالف' });
+        }else{
+          try{
+            if(name === 'execute_command'){
+              if(!args.command) throw new Error('لم يتم توفير أمر');
+              const step = addStep({ command: args.command, label: 'تنفيذ أمر CMD' });
+              showStatus('settings', 'جاري تنفيذ الأمر...');
+              try{
+                const raw = await executeOnBridge(args.command, signal);
+                completeStep(step, {
+                  ok: raw.exitCode === 0,
+                  exitCode: raw.exitCode,
+                  stdout: raw.stdout,
+                  stderr: raw.stderr
+                });
+                result = {
+                  exitCode: raw.exitCode,
+                  stdout: truncateSmart(raw.stdout, MAX_CMD_MODEL),
+                  stderr: truncateSmart(raw.stderr, 2000),
+                  truncated: (raw.stdout || '').length > MAX_CMD_MODEL
+                };
+              }catch(err){
+                if(err.name === 'AbortError'){
+                  completeStep(step, { ok:false, error: 'تم الإيقاف يدويًا' });
+                  throw err;
+                }
+                completeStep(step, { ok:false, error: err.message });
+                error = err.message;
+              }
+              hideExecuting();
+            }else if(name === 'http_request'){
+              if(!args.url) throw new Error('لم يتم توفير رابط url');
+              const method = (args.method || 'GET').toUpperCase();
+              const stepLabel = `طلب HTTP (${method})`;
+              const cmdPreview = `${method} ${args.url}` + (args.body ? `\nBody: ${truncateDisplay(args.body, 200)}` : '');
+              const step = addStep({ command: cmdPreview, label: stepLabel });
+              showStatus('language', 'جاري إرسال طلب الويب...');
+              try{
+                const raw = await httpOnBridge({
+                  url: args.url,
+                  method,
+                  headers: args.headers || {},
+                  body: args.body || '',
+                  timeout_ms: args.timeout_ms || 20000
+                }, signal);
+                const okStatus = raw.statusCode >= 200 && raw.statusCode < 400;
+                completeStep(step, {
+                  ok: okStatus,
+                  statusCode: raw.statusCode,
+                  body: raw.body
+                });
+                result = {
+                  statusCode: raw.statusCode,
+                  url: raw.url || args.url,
+                  method,
+                  body: truncateSmart(raw.body || '', MAX_HTTP_BODY_MODEL),
+                  truncated: (raw.body || '').length > MAX_HTTP_BODY_MODEL
+                };
+              }catch(err){
+                if(err.name === 'AbortError'){
+                  completeStep(step, { ok:false, error: 'تم الإيقاف يدويًا' });
+                  throw err;
+                }
+                completeStep(step, { ok:false, error: err.message });
+                error = err.message;
+              }
+              hideExecuting();
+            }else if(name === 'list_skills'){
+              const step = addStep({ label: 'قراءة قائمة السكيلز' });
+              showStatus('library_books', 'جاري قراءة السكيلز...');
+              result = { skills: skillsCache.map(s => ({name: s.id, description: s.description})), count: skillsCache.length };
+              completeStep(step, { ok:true });
+              hideExecuting();
+            }else if(name === 'read_skill'){
+              const label = 'قراءة سكيل' + (args.name ? ': ' + args.name : '');
+              const step = addStep({ command: args.file ? (args.name + ' → ' + args.file) : (args.name || ''), label });
+              showStatus('menu_book', 'جاري قراءة السكيل...');
+              try{
+                result = await toolReadSkill(args);
+                completeStep(step, { ok:true });
+              }catch(err){
+                completeStep(step, { ok:false, error: err.message });
+                error = err.message;
+              }
+              hideExecuting();
+            }else{
+              throw new Error(`أداة غير معروفة: ${name}`);
+            }
+          }catch(err){
+            hideExecuting();
+            if(err.name === 'AbortError') throw err;
+            error = err.message;
+          }
+        }
+
+        history.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: JSON.stringify(error ? {error} : result)
+        });
+      }
+      continue;
+    }
+
+    if(!content.trim()){
+      emptyRetries++;
+      if(emptyRetries <= MAX_EMPTY_RETRIES){
+        if(!disableReasoningEl.checked && (apiUrlEl.value.includes('openrouter.ai') && modelIdEl.value.includes('deepseek'))){
+          disableReasoningEl.checked = true;
+          saveSettings();
+          addInfo(icon('autorenew') + ' النموذج استهلك كل التوكنز في التفكير. تم تعطيل التفكير وإعادة المحاولة...');
+        }else{
+          addInfo(icon('autorenew') + ` النموذج لم يرد. إعادة محاولة (${emptyRetries}/${MAX_EMPTY_RETRIES})...`);
+        }
+        history.push({role: 'user', content: 'أكمل المهمة أو أجب بشكل مباشر ومختصر بدون تفكير طويل.'});
+        continue;
+      }
+      addMsg('انتهى النموذج بدون رد نصي بعد عدة محاولات. تأكد من تعطيل التفكير أو زيادة max_tokens.', 'bot');
+      return;
+    }
+
+    addMsg(content, 'bot');
+    history.push({role:'assistant', content: content});
+    emptyRetries = 0;
+
+    if(finishReason === 'length'){
+      lengthContinues++;
+      if(lengthContinues <= MAX_LENGTH_CONTINUES){
+        addInfo(icon('autorenew') + ` الرد انقطع. متابعة تلقائية (${lengthContinues}/${MAX_LENGTH_CONTINUES})...`);
+        history.push({role:'user', content: 'استمر من حيث توقفت بالضبط. لا تكرر ما سبق.'});
+        continue;
+      }
+      addInfo(icon('warning') + ' تجاوز الحد الأقصى لمرات المتابعة');
+      return;
+    }
+
+    return;
+  }
+}
+
+// ===== الأحداث =====
+settingsBtn.addEventListener('click', () => settingsEl.classList.toggle('open'));
+agentModeEl.addEventListener('change', () => { updateAgentBadge(); saveSettings(); });
+[apiKeyEl, apiUrlEl, modelIdEl, bridgeUrlEl].forEach(el => el.addEventListener('change', saveSettings));
+disableReasoningEl.addEventListener('change', saveSettings);
+sysPromptEl.addEventListener('change', saveSettings);
+sysPromptEl.addEventListener('input', () => {
+  if(history.length && history[0].role === 'system'){
+    history[0].content = getSystemPrompt();
+  }
+});
+
+stepsToggleBtn.addEventListener('click', () => {
+  if(window.matchMedia('(max-width: 900px)').matches){
+    sidePanel.classList.toggle('open');
+  } else {
+    bodyEl.classList.toggle('side-hidden');
+  }
+});
+
+skillsBadge.addEventListener('click', () => {
+  settingsEl.classList.add('open');
+  setTimeout(() => skillsStats.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+});
+
+copyCmdBtn.addEventListener('click', async () => {
+  try{
+    await navigator.clipboard.writeText(CMD_COMMAND);
+    showToast('تم نسخ أمر الجسر (CMD + HTTP)', true);
+  }catch{
+    cmdBox.select();
+    document.execCommand('copy');
+    showToast('تم النسخ', true);
+  }
+});
+
+document.getElementById('useOpenRouterDS').addEventListener('click', () => {
+  apiUrlEl.value = OPENROUTER_URL;
+  modelIdEl.value = OPENROUTER_MODEL;
+  disableReasoningEl.checked = true;
+  saveSettings();
+  showToast('تم تعيين OpenRouter DeepSeek 1214 (مع تعطيل التفكير)', true);
+});
+
+document.getElementById('useGeminiFlash').addEventListener('click', () => {
+  apiKeyEl.value = GEMINI_KEY;
+  apiUrlEl.value = GEMINI_URL;
+  modelIdEl.value = GEMINI_MODEL;
+  saveSettings();
+  showToast('تم تعيين Gemini 3.8 Flash', true);
+});
+
+document.getElementById('useAether').addEventListener('click', () => {
+  apiKeyEl.value = AETHER_KEY;
+  apiUrlEl.value = AETHER_URL;
+  modelIdEl.value = AETHER_MODEL;
+  saveSettings();
+  showToast('تم تعيين Aether (DeepSeek V4.1 Flash)', true);
+});
+
+document.getElementById('useKimi').addEventListener('click', () => {
+  apiKeyEl.value = ABLITERATOR_KEY;
+  apiUrlEl.value = ABLITERATOR_URL;
+  modelIdEl.value = ABLITERATOR_MODEL;
+  saveSettings();
+  showToast('تم تعيين Kimi K3.1 Pro (Abliterator)', true);
+});
+
+document.getElementById('resetPromptBtn').addEventListener('click', () => {
+  sysPromptEl.value = DEFAULT_SYSTEM_PROMPT;
+  saveSettings();
+  showToast('تم استعادة System Prompt الافتراضي', true);
+});
+
+uploadSkillsBtn.addEventListener('click', () => skillsInput.click());
+skillsInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  if(!files.length) return;
+  showToast(`قراءة ${files.length} ملف...`, true);
+  try{
+    const skills = await extractSkills(files);
+    if(!skills.length){ showToast('لم أجد سكيلز'); return; }
+    await saveAllSkills(skills);
+    skillsCache = skills;
+    renderSkillsList();
+    showToast(`تم رفع ${skills.length} سكيل`, true);
+  }catch(err){ showToast('فشل: ' + err.message); }
+  skillsInput.value = '';
+});
+
+clearSkillsBtn.addEventListener('click', async () => {
+  if(!skillsCache.length) return;
+  if(!confirm('حذف كل السكيلز؟')) return;
+  await saveAllSkills([]);
+  skillsCache = [];
+  renderSkillsList();
+  showToast('تم حذف السكيلز', true);
+});
+
+clearBtn.addEventListener('click', () => {
+  if(abortCtrl){ showToast('أوقف الوكيل أولاً'); return; }
+  if(history.length > 1 && !confirm('بدء محادثة جديدة؟')) return;
+  history = [{ role: 'system', content: getSystemPrompt() }];
+  chat.innerHTML = '';
+  chat.appendChild(welcome);
+  chat.appendChild(executingEl);
+  clearSteps();
+  sidePanel.classList.remove('open');
+  input.focus();
+});
+
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+});
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); form.requestSubmit(); }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if(abortCtrl){ abortCtrl.abort(); return; }
+  const text = input.value.trim();
+  if(!text) return;
+  if(!apiKeyEl.value.trim()){
+    showToast('أدخل الـ API Key أولاً (مثل مفتاح OpenRouter sk-or-...)');
+    settingsEl.classList.add('open');
+    apiKeyEl.focus();
+    return;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  abortCtrl = new AbortController();
+  setRunning(true);
+
+  try{
+    await runAgentLoop(text, abortCtrl.signal);
+  }catch(err){
+    hideExecuting();
+    if(err.name === 'AbortError'){
+      while(history.length && history[history.length-1].role !== 'user') history.pop();
+      if(history.length && history[history.length-1].role === 'user') history.pop();
+      addMsg('تم الإيقاف', 'bot');
+    }else{
+      addMsg('خطأ: ' + err.message, 'bot');
+      showToast('حدث خطأ');
+      if(history.length && history[history.length-1].role === 'user') history.pop();
+    }
+  }finally{
+    abortCtrl = null;
+    setRunning(false);
+    input.focus();
+  }
+});
+
+// ===== التهيئة =====
+(async () => {
+  loadSettings();
+  try{ skillsCache = await loadAllSkills(); renderSkillsList(); }catch(e){}
+  clearSteps();
+  RateLimiter.renderBadge();
+  input.focus();
+})();
+</script>
+</body>
+</html>
