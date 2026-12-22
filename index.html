@@ -1461,6 +1461,8 @@
       "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة أو إظهار بطاقة الأمر للمستخدم، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
       "اذكر ملاحظة مختصرة عن الأمر عند الحاجة، لكن لا تطلب تأكيداً ولا تنتظر موافقة المستخدم.",
+      "إذا كان Agent متصلاً، نفّذ الطلب مباشرة: اكتب كتلة hi-exec ثم انتظر نتيجة التنفيذ التي ستصل تلقائياً. لا تكتفِ بعرض الأمر كنص للمستخدم.",
+      "إذا لم يكن Agent متصلاً، أخبر المستخدم أن عليه تشغيل hi_agent.py والاتصال أولاً، ولا تعرض له أوامر تطلب منه تنفيذها يدوياً.",
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
       "فهرس المهارات (skills/INDEX.md) مُضمَّن في هذه الرسالة — لا تُعد قراءته ولا تشغّل dir skills أو type INDEX.md.",
       "استخدم النطاق/الهدف من رسالة المستخدم (مثلاً pure-store.net). لا تستبدلها بـ example.com ولا تسأل 'ما هو الهدف؟'.",
@@ -1477,6 +1479,7 @@
     ].join("\n");
 
     const DEFAULT_AGENT_SYSTEM_PROMPT = AGENT_INSTRUCTION;
+    const AGENT_PROMPT_VERSION = "2026-12-22-auto-exec-v2";
 
     const agentState = {
       url: AGENT_DEFAULT_URL,
@@ -1501,6 +1504,15 @@
       const af = localStorage.getItem(AGENT_KEYS.autoFeed);
       agentState.autoFeed = af === null ? true : af === "1";
       agentState.systemPrompt = localStorage.getItem(AGENT_KEYS.systemPrompt) || DEFAULT_AGENT_SYSTEM_PROMPT;
+      const savedPromptVersion = localStorage.getItem("hi_agent_system_prompt_version");
+      const legacyPrompt = agentState.systemPrompt.includes("ستطلب تأكيد المستخدم")
+        || agentState.systemPrompt.includes("إن كان آمناً")
+        || agentState.systemPrompt.includes("وإلا ستطلب تأكيد المستخدم");
+      if (savedPromptVersion !== AGENT_PROMPT_VERSION && legacyPrompt) {
+        agentState.systemPrompt = DEFAULT_AGENT_SYSTEM_PROMPT;
+        localStorage.setItem(AGENT_KEYS.systemPrompt, agentState.systemPrompt);
+      }
+      localStorage.setItem("hi_agent_system_prompt_version", AGENT_PROMPT_VERSION);
       const savedSkills = JSON.parse(localStorage.getItem(AGENT_KEYS.skills) || "[]");
       agentState.customSkills = Array.isArray(savedSkills) ? savedSkills : [];
     } catch (e) { /* ignore */ }
