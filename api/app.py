@@ -3,7 +3,6 @@
 Vercel detects ``api/app.py`` and routes every request to this single app:
 
   GET  /            -> index.html (the chat UI)
-  GET  /agent.html   -> agent.html (the advanced agent UI)
   POST /api/chat    -> {"answer": "...", "chatSessionId": "..."}
   GET  /api/chat    -> usage text
 
@@ -11,6 +10,7 @@ The actual DeepSeek HTTP logic lives in ``api/chat.py``.
 """
 from __future__ import annotations
 
+import cgi
 import json
 import os
 import sys
@@ -23,7 +23,6 @@ if HERE not in sys.path:
 from chat import DeepSeekError, ask  # noqa: E402
 
 INDEX_PATH = os.path.join(ROOT, "index.html")
-AGENT_PATH = os.path.join(ROOT, "agent.html")
 
 
 def _send(start_response, status: int, body: bytes, content_type: str):
@@ -60,31 +59,49 @@ def app(environ, start_response):
             return _json(start_response, 500, {"error": "index.html غير موجود"})
         return _send(start_response, 200, body, "text/html; charset=utf-8")
 
-    if method == "GET" and path == "/agent.html":
-        try:
-            with open(AGENT_PATH, "rb") as fh:
-                body = fh.read()
-        except OSError:
-            return _json(start_response, 500, {"error": "agent.html غير موجود"})
-        return _send(start_response, 200, body, "text/html; charset=utf-8")
-
     if path.rstrip("/") == "/api/chat":
         if method == "GET":
             return _json(start_response, 200, {
-                "usage": "POST /api/chat with JSON {'message': '...', 'chatSessionId': 'optional'}"
+                "usage": "POST /api/chat with JSON {'message': '...', 'chatSessionId': 'optional'} or multipart/form-data with message, chatSessionId, and optional skillsFile"
             })
         if method != "POST":
             return _json(start_response, 405, {"error": "استخدم POST فقط"})
         try:
-            length = int(environ.get("CONTENT_LENGTH") or 0)
-            raw = environ["wsgi.input"].read(length) if length > 0 else b""
-            try:
-                body = json.loads(raw.decode("utf-8") or "{}")
-            except (ValueError, UnicodeDecodeError):
-                return _json(start_response, 400, {"error": "JSON غير صالح في الطلب"})
+            content_type = environ.get("CONTENT_TYPE") or ""
+            message = ""
+            chat_session_id = ""
+            skills_file_content = None
+
+            if "multipart/form-data" in content_type:
+                fs = cgi.FieldStorage(
+                    fp=environ["wsgi.input"],
+                    environ=environ,
+                    keep_blank_values=True
+                )
+                message = str(fs.getfirst("message") or "")
+                chat_session_id = str(fs.getfirst("chatSessionId") or "")
+                skills_file = fs.getfirst("skillsFile")
+                if skills_file is not None:
+                    try:
+                        skills_file_content = skills_file.file.read()
+                        if isinstance(skills_file_content, bytes):
+                            skills_file_content = skills_file_content.decode("utf-8")
+                    except Exception:
+                        skills_file_content = None
+            else:
+                length = int(environ.get("CONTENT_LENGTH") or 0)
+                raw = environ["wsgi.input"].read(length) if length > 0 else b""
+                try:
+                    body = json.loads(raw.decode("utf-8") or "{}")
+                except (ValueError, UnicodeDecodeError):
+                    return _json(start_response, 400, {"error": "JSON غير صالح في الطلب"})
+                message = str(body.get("message") or "")
+                chat_session_id = str(body.get("chatSessionId") or "")
+
             result = ask(
-                str(body.get("message") or ""),
-                body.get("chatSessionId") or "",
+                message,
+                chat_session_id or "",
+                skills_file_content=skills_file_content,
             )
             return _json(start_response, 200, result)
         except DeepSeekError as exc:
