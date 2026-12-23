@@ -49,7 +49,7 @@
 
     ::selection { background: rgba(139, 92, 246, 0.45); color: #fff; }
 
-    /* ══════════ الخلفية الأسطورية ══════════ */
+    /* ══════════ الخلفية ══════════ */
     .aurora { position: fixed; inset: -25%; z-index: -3; filter: blur(70px); opacity: 0.8; pointer-events: none; }
     .blob { position: absolute; border-radius: 50%; mix-blend-mode: screen; animation: drift 24s ease-in-out infinite alternate; }
     .b1 { width: 46vw; height: 46vw; top: 2%; right: 4%; background: radial-gradient(circle at 30% 30%, rgba(124, 58, 237, 0.9), transparent 62%); }
@@ -741,6 +741,82 @@
       .cmd-toggle { top: 10px; right: 8px; width: 38px; height: 38px; font-size: 17px; }
     }
 
+    /* ══════════ Skills & System Prompt Manager ══════════ */
+    .agent-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed rgba(160, 140, 255, 0.18);
+    }
+    .agent-section-label {
+      display: block;
+      font-size: 11px;
+      color: #8f96bd;
+      margin-bottom: 6px;
+    }
+    .agent-textarea {
+      width: 100%;
+      min-height: 80px;
+      max-height: 200px;
+      resize: vertical;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(6, 8, 16, 0.8);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.7;
+      outline: 0;
+    }
+    .agent-textarea:focus {
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
+    }
+    .skills-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .skill-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(11, 14, 24, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.1);
+      font-size: 11px;
+    }
+    .skill-item-name {
+      flex: 1;
+      color: #bae6fd;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .skill-item-size {
+      color: #6f7598;
+      font-family: var(--display);
+      font-size: 10px;
+    }
+    .skill-item-remove {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .skill-item-remove:hover {
+      color: #fecdd3;
+      background: rgba(251, 113, 133, 0.14);
+    }
+
     /* ══════════ الحركات ══════════ */
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(14px); }
@@ -928,6 +1004,31 @@
         <button id="agentCopyCommand" type="button">Copy</button>
       </div>
     </div>
+
+    <!-- ═══ NEW: Custom System Prompt ═══ -->
+    <div class="agent-section">
+      <label class="agent-section-label" for="customSystemPrompt">Custom System Prompt (يُضاف على تعليمات Agent)</label>
+      <textarea id="customSystemPrompt" class="agent-textarea" rows="5" placeholder="Any custom instructions. These will be added to the agent's system prompt."></textarea>
+      <div class="agent-actions" style="margin-top:8px;">
+        <button id="saveSystemPrompt" type="button">Save Prompt</button>
+        <button id="clearSystemPrompt" type="button" class="secondary">Clear</button>
+      </div>
+    </div>
+
+    <!-- ═══ NEW: Skills Upload ═══ -->
+    <div class="agent-section">
+      <label class="agent-section-label">Uploaded Skills (.md files)</label>
+      <div class="agent-actions" style="margin-top:6px;">
+        <input id="skillsFileInput" type="file" multiple accept=".md,.txt,.markdown" style="display:none;" />
+        <button id="skillsUploadBtn" type="button">Choose Files</button>
+        <button id="skillsClearBtn" type="button" class="danger">Clear All</button>
+      </div>
+      <div id="skillsList" class="skills-list"></div>
+      <div class="agent-note" style="margin-top:8px;">
+        Uploaded skills replace the default /skills/INDEX.md. All uploaded files are combined into one bundle attachment.
+      </div>
+    </div>
+
     <div class="agent-help">
       Start <code>hi_agent.py</code> on your device first. The agent listens on <code>127.0.0.1</code> only and is not exposed to the internet.
     </div>
@@ -1047,6 +1148,25 @@
     const agentCommandText = $("agentCommandText");
     const agentCopyCommand = $("agentCopyCommand");
     const agentAutoFeed = $("agentAutoFeed");
+
+    /* ═══════════════ Custom System Prompt + Uploaded Skills ═══════════════ */
+    const PROMPT_KEY = "hi_custom_system_prompt";
+    const SKILLS_KEY = "hi_uploaded_skills";
+    let customSystemPrompt = "";
+    let uploadedSkills = [];
+    try { customSystemPrompt = localStorage.getItem(PROMPT_KEY) || ""; } catch (e) {}
+    try {
+      const stored = JSON.parse(localStorage.getItem(SKILLS_KEY) || "[]");
+      if (Array.isArray(stored)) uploadedSkills = stored;
+    } catch (e) {}
+
+    const customSystemPromptEl = $("customSystemPrompt");
+    const saveSystemPromptEl = $("saveSystemPrompt");
+    const clearSystemPromptEl = $("clearSystemPrompt");
+    const skillsFileInputEl = $("skillsFileInput");
+    const skillsUploadBtnEl = $("skillsUploadBtn");
+    const skillsClearBtnEl = $("skillsClearBtn");
+    const skillsListEl = $("skillsList");
 
     /* لوحة الأوامر اليمنى */
     const cmdToggle = $("cmdToggle");
@@ -1565,6 +1685,76 @@
       updateSendState();
     }
 
+    /* ═══════════════ Custom Prompt + Skills helpers ═══════════════ */
+    function persistCustomPrompt() {
+      try { localStorage.setItem(PROMPT_KEY, customSystemPrompt); } catch (e) {}
+    }
+    function persistUploadedSkills() {
+      try { localStorage.setItem(SKILLS_KEY, JSON.stringify(uploadedSkills)); } catch (e) {}
+    }
+    function renderSkillsList() {
+      if (!skillsListEl) return;
+      skillsListEl.innerHTML = "";
+      if (!uploadedSkills.length) {
+        const empty = document.createElement("div");
+        empty.className = "skill-item";
+        empty.style.opacity = "0.55";
+        empty.style.justifyContent = "center";
+        empty.textContent = "No skills uploaded";
+        skillsListEl.appendChild(empty);
+        return;
+      }
+      uploadedSkills.forEach((skill, idx) => {
+        const item = document.createElement("div");
+        item.className = "skill-item";
+        const name = document.createElement("span");
+        name.className = "skill-item-name";
+        name.textContent = skill.name;
+        name.title = skill.name;
+        const size = document.createElement("span");
+        size.className = "skill-item-size";
+        const bytes = skill.size || (skill.content ? skill.content.length : 0);
+        size.textContent = bytes >= 1024 ? Math.ceil(bytes / 1024) + " KB" : bytes + " B";
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "skill-item-remove";
+        removeBtn.textContent = "×";
+        removeBtn.title = "Remove";
+        removeBtn.addEventListener("click", () => {
+          uploadedSkills.splice(idx, 1);
+          persistUploadedSkills();
+          renderSkillsList();
+        });
+        item.appendChild(name);
+        item.appendChild(size);
+        item.appendChild(removeBtn);
+        skillsListEl.appendChild(item);
+      });
+    }
+    function buildSystemInstruction() {
+      const placeholder = "ضع نصك الإضافي في هذا القسم. سيُرسل مع كل رسالة للنموذج كجزء من System Prompt.";
+      if (customSystemPrompt && customSystemPrompt.trim()) {
+        return AGENT_INSTRUCTION.replace(placeholder, () => customSystemPrompt.trim());
+      }
+      return AGENT_INSTRUCTION;
+    }
+    function buildSkillsContent() {
+      if (uploadedSkills.length > 0) {
+        const parts = ["# Hi Skills Bundle", ""];
+        uploadedSkills.forEach((skill, i) => {
+          parts.push("## SKILL " + (i + 1) + ": " + String(skill.name || "").replace(/\.(md|txt|markdown)$/i, ""));
+          parts.push("FILE: skills/" + skill.name);
+          parts.push("");
+          parts.push(String(skill.content || "").trim());
+          parts.push("");
+          parts.push("---");
+          parts.push("");
+        });
+        return parts.join("\n");
+      }
+      return agentState.skillsIndex;
+    }
+
     async function sendMessage(promptText, options) {
       const opts = options || {};
       const text = String(promptText != null ? promptText : inputEl.value).trim();
@@ -1582,16 +1772,23 @@
       const typing = addTyping();
 
       try {
-        const apiMessage = agentState.enabled
-          ? AGENT_INSTRUCTION + "\n\nرسالة المستخدم:\n" + text
-          : text;
+        let apiMessage;
+        if (agentState.enabled) {
+          apiMessage = buildSystemInstruction() + "\n\nرسالة المستخدم:\n" + text;
+        } else if (customSystemPrompt && customSystemPrompt.trim()) {
+          apiMessage = "=== تعليمات إضافية من المستخدم (System Prompt) ===\n" +
+            customSystemPrompt.trim() + "\n\n=== رسالة المستخدم ===\n" + text;
+        } else {
+          apiMessage = text;
+        }
 
         const form = new FormData();
         form.append("message", apiMessage);
         if (chatSessionId) form.append("chatSessionId", chatSessionId);
 
-        if (agentState.skillsIndex) {
-          const blob = new Blob([agentState.skillsIndex], { type: "text/markdown" });
+        const skillsContent = buildSkillsContent();
+        if (skillsContent) {
+          const blob = new Blob([skillsContent], { type: "text/markdown" });
           form.append("skillsFile", blob, "skills/INDEX.md");
         }
 
@@ -2205,6 +2402,61 @@
         setAgentPanel(false);
       }
     });
+
+    /* ═══════════════ Custom System Prompt + Skills: Events ═══════════════ */
+    if (saveSystemPromptEl) {
+      saveSystemPromptEl.addEventListener("click", () => {
+        customSystemPrompt = (customSystemPromptEl.value || "").trim();
+        persistCustomPrompt();
+        showToast(customSystemPrompt ? "System prompt saved" : "System prompt cleared");
+      });
+    }
+    if (clearSystemPromptEl) {
+      clearSystemPromptEl.addEventListener("click", () => {
+        customSystemPromptEl.value = "";
+        customSystemPrompt = "";
+        try { localStorage.removeItem(PROMPT_KEY); } catch (e) {}
+        showToast("System prompt cleared");
+      });
+    }
+    if (skillsUploadBtnEl) {
+      skillsUploadBtnEl.addEventListener("click", () => skillsFileInputEl.click());
+    }
+    if (skillsFileInputEl) {
+      skillsFileInputEl.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let added = 0;
+        for (const file of files) {
+          if (file.size > 500 * 1024) {
+            showToast("Skipped " + file.name + ": over 500KB", "error");
+            continue;
+          }
+          try {
+            const content = await file.text();
+            uploadedSkills = uploadedSkills.filter((s) => s.name !== file.name);
+            uploadedSkills.push({ name: file.name, content: content, size: file.size });
+            added++;
+          } catch (err) {
+            showToast("Failed to read " + file.name, "error");
+          }
+        }
+        persistUploadedSkills();
+        renderSkillsList();
+        e.target.value = "";
+        if (added) showToast("Loaded " + added + " skill file(s)");
+      });
+    }
+    if (skillsClearBtnEl) {
+      skillsClearBtnEl.addEventListener("click", () => {
+        uploadedSkills = [];
+        persistUploadedSkills();
+        renderSkillsList();
+        showToast("Skills cleared");
+      });
+    }
+    if (customSystemPromptEl) customSystemPromptEl.value = customSystemPrompt;
+    renderSkillsList();
 
     agentUrl.value = agentState.url;
     agentToken.value = agentState.token;
