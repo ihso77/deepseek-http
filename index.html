@@ -967,41 +967,6 @@
       border-color: rgba(34, 211, 238, 0.45);
       box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
     }
-    .agent-field textarea {
-      width: 100%;
-      min-height: 150px;
-      resize: vertical;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: rgba(6, 8, 16, 0.8);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 12px;
-      line-height: 1.7;
-      outline: 0;
-    }
-    .agent-field textarea:focus {
-      border-color: rgba(34, 211, 238, 0.45);
-      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
-    }
-    .agent-tools-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .agent-tools-row button {
-      flex: 1;
-      min-width: 120px;
-      border: 1px solid rgba(34, 211, 238, 0.3);
-      background: rgba(34, 211, 238, 0.1);
-      color: #a5f3fc;
-      font-family: inherit;
-      font-size: 12px;
-      padding: 7px 10px;
-      border-radius: 9px;
-      cursor: pointer;
-    }
-    .agent-tools-row button:hover { background: rgba(34, 211, 238, 0.2); }
-    .agent-skills-summary { margin-top: 7px; font-size: 11px; color: #8f96bd; line-height: 1.6; }
-    .agent-skills-list { max-height: 120px; overflow: auto; margin-top: 6px; font-size: 10.5px; color: #a5f3fc; }
-    .agent-skills-list div { padding: 3px 0; border-bottom: 1px solid rgba(160, 140, 255, 0.1); }
     .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
     .agent-actions button,
     .agent-command-box button {
@@ -1084,7 +1049,6 @@
       overflow: hidden;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
-    .agent-card.agent-silent { display: none !important; }
     .agent-card.running { border-color: rgba(247, 201, 72, 0.45); }
     .agent-card.pending {
       border-color: rgba(247, 201, 72, 0.55);
@@ -1275,12 +1239,6 @@
         <span id="agentBtnText">Agent</span>
         <i class="agent-dot offline" id="agentDot" aria-hidden="true"></i>
       </button>
-      <a class="icon-btn" href="/agent.html" title="فتح واجهة Agent المتقدمة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 5h16v14H4z" /><path d="M8 9h8M8 13h5" />
-        </svg>
-        <span>Agent متقدم</span>
-      </a>
       <button class="icon-btn" id="newChatBtn" type="button" title="محادثة جديدة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 5v14M5 12h14" />
@@ -1327,6 +1285,16 @@
     </div>
   </main>
 
+  <div class="cmd-toggle" id="cmdToggle" title="قائمة الأوامر">⌘</div>
+  <div class="cmd-list-panel" id="cmdListPanel">
+    <div class="cmd-list-panel-head">
+      <strong>الأوامر المنفذة</strong>
+      <button id="cmdClose" type="button">×</button>
+    </div>
+    <div class="cmd-list-empty" id="cmdListEmpty">لا توجد أوامر بعد</div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+
   <button class="to-bottom" id="toBottom" type="button" title="النزول للأسفل">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
   </button>
@@ -1348,69 +1316,47 @@
 
   <div class="agent-panel" id="agentPanel" hidden>
     <div class="agent-panel-head">
-      <strong>Agent · جهازك</strong>
-      <button class="agent-close" id="agentClose" type="button" title="إغلاق">×</button>
+      <strong>Agent · Your Device</strong>
+      <button class="agent-close" id="agentClose" type="button" title="Close">×</button>
     </div>
     <div class="agent-status-row">
       <i class="agent-dot offline" id="agentPanelDot" aria-hidden="true"></i>
-      <span id="agentPanelStatus">غير مفعّل</span>
+      <span id="agentPanelStatus">Disabled</span>
       <span class="agent-device" id="agentDevice"></span>
     </div>
     <div class="agent-field">
-      <label for="agentUrl">عنوان الوكيل</label>
+      <label for="agentUrl">Agent URL</label>
       <input id="agentUrl" type="text" value="http://127.0.0.1:8767" spellcheck="false" />
     </div>
     <div class="agent-field">
-      <label for="agentToken">الرمز السري</label>
+      <label for="agentToken">Secret Token</label>
       <input id="agentToken" type="password" placeholder="hi_..." spellcheck="false" autocomplete="off" />
     </div>
-    <div class="agent-field">
-      <label for="agentDir">مجلد المشروع (يُستخدم في أمر التشغيل)</label>
-      <input id="agentDir" type="text" placeholder="%USERPROFILE%\Desktop\req" spellcheck="false" autocomplete="off" />
-    </div>
-    <div class="agent-field">
-      <label for="agentSystemPrompt">System Prompt الخاص بالوكيل</label>
-      <textarea id="agentSystemPrompt" spellcheck="false"></textarea>
-      <div class="agent-tools-row">
-        <button id="agentResetPrompt" type="button">استعادة الافتراضي</button>
-        <button id="agentSavePrompt" type="button">حفظ التعليمات</button>
-      </div>
-    </div>
-    <div class="agent-field">
-      <label for="agentSkillsInput">Skills مخصصة</label>
-      <input id="agentSkillsInput" type="file" webkitdirectory multiple hidden />
-      <div class="agent-tools-row">
-        <button id="agentUploadSkills" type="button">رفع مجلد Skills</button>
-        <button id="agentClearSkills" type="button">حذف Skills</button>
-      </div>
-      <div class="agent-skills-summary" id="agentSkillsSummary">لم تُرفع Skills مخصصة بعد.</div>
-      <div class="agent-skills-list" id="agentSkillsList"></div>
-    </div>
     <div class="agent-actions">
-      <button id="agentConnect" type="button">اتصال</button>
-      <button id="agentGenerate" type="button" class="secondary">توليد أمر التشغيل</button>
-      <button id="agentDisable" type="button" class="danger">إيقاف</button>
+      <button id="agentConnect" type="button">Connect</button>
+      <button id="agentGenerate" type="button" class="secondary">Generate Run Command</button>
+      <button id="agentDisable" type="button" class="danger">Disable</button>
     </div>
     <div class="agent-command" id="agentCommand" hidden>
-      <div>الصق هذا الأمر في CMD — سيدخل مجلد المشروع تلقائياً:</div>
+      <div>Paste this command in CMD — command and token only:</div>
       <div class="agent-command-box">
         <code id="agentCommandText"></code>
-        <button id="agentCopyCommand" type="button">نسخ</button>
+        <button id="agentCopyCommand" type="button">Copy</button>
       </div>
     </div>
     <div class="agent-help">
-      شغّل <code>hi_agent.py</code> على جهازك أولاً. الوكيل يستمع على <code>127.0.0.1</code> فقط، ولا يُفتح للإنترنت.
+      Start <code>hi_agent.py</code> on your device first. The agent listens on <code>127.0.0.1</code> only and is not exposed to the internet.
     </div>
     <label class="agent-auto-feed" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:11px;color:#b8bfdc;cursor:pointer;">
       <input id="agentAutoFeed" type="checkbox" style="margin-top:2px;accent-color:#22d3ee;" />
-      <span>تنفيذ صامت: إرسال نتيجة كل أمر تلقائياً إلى Hi ليكمل المهمة</span>
+      <span>Automatically send every command result to Hi (so it can see the output and continue)</span>
     </label>
     <div class="agent-note">
-      كل أمر ينفّذ تلقائياً وتُرسل نتيجته إلى النموذج دون عرض بطاقة الأمر أو مخرجاته لك. تُسجّل الأوامر محلياً في <code>hi_agent_audit.log</code>.
+      Safe (read-only) commands execute automatically. Modified or dangerous commands require your confirmation. Every command is logged locally in <code>hi_agent_audit.log</code>.
     </div>
   </div>
 
-  <div class="toast" id="toast">تم النسخ</div>
+  <div class="toast" id="toast">Copied</div>
 
   <script>
     "use strict";
@@ -1438,33 +1384,216 @@
     let lastPrompt = "";
 
     /* ═══════════════ Agent ═══════════════ */
+    /* ═══════════════ لوحة الأوامر اليمنى ══════════════════════════════════════════════════════════════════════════════════════════════ */
+    .cmd-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      background: rgba(139, 92, 246, 0.14);
+      color: #c4b5fd;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      line-height: 1;
+      transition: 0.2s;
+    }
+    .cmd-toggle:hover {
+      background: rgba(139, 92, 246, 0.3);
+      border-color: rgba(139, 92, 246, 0.5);
+      color: #fff;
+    }
+    .cmd-list-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 340px;
+      height: 100dvh;
+      background: rgba(8, 9, 18, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-left: 1px solid rgba(160, 140, 255, 0.12);
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+    }
+    .cmd-list-panel.open {
+      transform: translateX(0);
+    }
+    .cmd-list-panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(160, 140, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .cmd-list-panel-head strong {
+      font-size: 13px;
+      color: #bae6fd;
+      letter-spacing: 0.3px;
+    }
+    .cmd-list-panel-head button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+      padding: 0;
+      width: 26px; height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+    }
+    .cmd-list-panel-head button:hover {
+      color: var(--text);
+      background: rgba(255,255,255,0.05);
+    }
+    .cmd-list-empty {
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cmd-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cmd-list-item {
+      background: rgba(11, 14, 24, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .cmd-list-item.pending { border-color: rgba(247, 201, 72, 0.2); }
+    .cmd-list-item.running { border-color: rgba(247, 201, 72, 0.4); }
+    .cmd-list-item.done { border-color: rgba(52, 211, 153, 0.3); }
+    .cmd-list-item.error { border-color: rgba(251, 113, 133, 0.35); }
+    .cmd-list-item code {
+      direction: ltr;
+      text-align: left;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 10.5px;
+      color: #a5f3fc;
+      background: #03050b;
+      padding: 7px 9px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 4px;
+      border: 1px solid rgba(34, 211, 238, 0.08);
+    }
+    .cmd-list-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #8f96bd;
+    }
+    .cmd-list-item-status {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .cmd-list-item-status.pending { background: rgba(247, 201, 72, 0.12); color: #fcd34d; }
+    .cmd-list-item-status.running { background: rgba(247, 201, 72, 0.18); color: #f7c948; animation: blink 1s infinite; }
+    .cmd-list-item-status.done { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+    .cmd-list-item-status.error { background: rgba(251, 113, 133, 0.14); color: #fda4af; }
+    .cmd-list-item-output {
+      font-size: 10px;
+      color: #cbd5e1;
+      font-family: "Consolas", monospace;
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow: auto;
+      background: #020308;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border-top: 1px solid rgba(34, 211, 238, 0.06);
+      display: none;
+    }
+    .cmd-list-item-output.show { display: block; }
+    .cmd-list-item-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .cmd-list-item-actions button {
+      flex: 1;
+      padding: 4px 7px;
+      font-size: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.18);
+      background: rgba(34, 211, 238, 0.06);
+      color: #a5f3fc;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .cmd-list-item-actions button:hover {
+      background: rgba(34, 211, 238, 0.14);
+      color: #fff;
+    }
+    .cmd-list-item-actions button.danger {
+      border-color: rgba(251, 113, 133, 0.35);
+      background: rgba(251, 113, 133, 0.1);
+      color: #fda4af;
+    }
+    @media (max-width: 768px) {
+      .cmd-list-panel { width: 280px; }
+      .cmd-toggle { top: 10px; right: 8px; width: 38px; height: 38px; font-size: 17px; }
+    }
+
     const AGENT_DEFAULT_URL = "http://127.0.0.1:8767";
-    const AGENT_DEFAULT_DIR = "%USERPROFILE%\\Desktop\\req";
     const AGENT_KEYS = {
       url: "hi_agent_url",
       token: "hi_agent_token",
-      dir: "hi_agent_dir",
       enabled: "hi_agent_enabled",
-      autoFeed: "hi_agent_auto_feed",
-      systemPrompt: "hi_agent_system_prompt",
-      skills: "hi_agent_custom_skills"
+      autoFeed: "hi_agent_auto_feed"
     };
     const AGENT_INSTRUCTION = [
       "أنت Hi في وضع Agent. لديك وكيل محلي ينفّذ أوامر Windows CMD على جهاز المستخدم.",
-      "عندما تحتاج إلى تنفيذ أمر، ضع الأمر داخل كتلة كود fenced واحدة فقط بهذا الشكل:",
-      "```",
+      "",
+      "=== قواعد الأوامر (إلزامي) ===",
+      "عندما تحتاج إلى تنفيذ أي أمر، يجب أن يكون الأمر داخل كتلة كود ```hi-exec فقط، ولا شيء خارجها.",
+      "شكل الكتلة يجب أن يكون بالضبط:",
+      "```hi-exec",
       "الأمر هنا",
       "```",
-      "ضع الأمر أو النص التنفيذي فقط داخل الكتلة، بدون شرح داخلها.",
-      "النظام ينفذ تلقائياً أي نص داخل ``` عندما يكون Agent متصلاً، لذلك لا تضع أمثلة أو كوداً تعليمياً داخلها إلا إذا كنت تريد تشغيله.",
-      "إذا احتجت عدة أوامر، أخرج عدة كتل fenced، كل كتلة بأمر أو خطوة تنفيذية.",
-      "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة أو إظهار بطاقة الأمر للمستخدم، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
+      "ممنوع تماماً إخراج أمر خارج كتلة ```hi-exec. لا تكتب الأوامر كنص عادي، ولا في شرطات، ولا في قوائم.",
+      "ضع أمراً واحداً فقط داخل كل كتلة، وبدون شرح داخل الكتلة.",
+      "لا تدمج أكثر من أمر في كتلة واحدة، ولا تستخدم & أو && أو | أو > داخل الكتلة.",
+      "إذا احتجت عدة أوامر، أخرج عدة كتل hi-exec، كل كتلة بأمر واحد.",
+      "الواجهة تنفّذ كل أمر تلقائياً بدون طلب موافقة، وترسل النتيجة إلى Hi لمواصلة المحادثة.",
       "لا تطلب من المستخدم نسخ الأمر أو تنفيذه بنفسه.",
-      "اذكر ملاحظة مختصرة عن الأمر عند الحاجة، لكن لا تطلب تأكيداً ولا تنتظر موافقة المستخدم.",
-      "إذا كان Agent متصلاً، نفّذ الطلب مباشرة: اكتب الأمر داخل كتلة fenced ``` ثم انتظر نتيجة التنفيذ التي ستصل تلقائياً. لا تكتفِ بعرض الأمر كنص للمستخدم.",
-      "إذا لم يكن Agent متصلاً، أخبر المستخدم أن عليه تشغيل hi_agent.py والاتصال أولاً، ولا تعرض له أوامر تطلب منه تنفيذها يدوياً.",
+      "إذا كان الأمر خطيراً أو معدّلاً للملفات، اشرح الخطورة قبل الكتلة.",
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
-      "فهرس المهارات (skills/INDEX.md) مُضمَّن في هذه الرسالة — لا تُعد قراءته ولا تشغّل dir skills أو type INDEX.md.",
+      "",
+      "=== فحص الثغرات ===",
+      "فهرس المهارات (skills/INDEX.md) يُرسل كمرفق ملف مع كل رسالة — لا تُعد قراءته كنص في الرسالة، بل افتح الملف المرفق واقرأه.",
       "استخدم النطاق/الهدف من رسالة المستخدم (مثلاً pure-store.net). لا تستبدلها بـ example.com ولا تسأل 'ما هو الهدف؟'.",
       "اقرأ كل ملف مهارة مرة واحدة فقط (type skills\\اسم.md). بعد القراءة لا تُعد قراءته أبداً — نفّذ أوامره فوراً واتبع الخطة.",
       "لفحص ثغرات موقع: اقرأ أولاً skills\\strix-reconnaissance-asset_discovery.md و skills\\strix-scan_modes-deep.md (وليس quick)، ثم اتبع أوامرها وقوائمها حرفياً (crt.sh, openssl, subfinder, httpx, naabu, dig).",
@@ -1475,16 +1604,15 @@
       "قبل أي أمر، اعرض خطة (PLAN) مرقّمة (مثلاً: 1) رؤوس 2) XSS 3) SQL 4) SSRF...) ثم نفّذ الخطوة 1. بعد كل نتيجة، نفّذ الخطوة التالية تلقائياً.",
       "لا تُعد قراءة أي ملف مهارة قرأته في هذه المحادثة. لا تُعد تشغيل dir skills أو type INDEX.md.",
       "بعد الفحص، راجع النتائج وفق skills\\strix-analysis-fix_verification.md و skills\\strix-analysis-counterevidence.md و skills\\strix-analysis-severity_calibration.md قبل التقرير.",
-      "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر عبر الوكيل واتبع منهجية المهارة. لا تستخدم example.com."
+      "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر عبر الوكيل واتبع منهجية المهارة. لا تستخدم example.com.",
+      "",
+      "=== نصك الخاص (أضف ما تريد هنا) ===",
+      "ضع نصك الإضافي في هذا القسم. سيُرسل مع كل رسالة للنموذج كجزء من System Prompt."
     ].join("\n");
-
-    const DEFAULT_AGENT_SYSTEM_PROMPT = AGENT_INSTRUCTION;
-    const AGENT_PROMPT_VERSION = "2026-12-22-auto-exec-v2";
 
     const agentState = {
       url: AGENT_DEFAULT_URL,
       token: "",
-      dir: AGENT_DEFAULT_DIR,
       enabled: false,
       status: "offline",
       device: "",
@@ -1492,29 +1620,14 @@
       timer: null,
       autoFeed: true,
       autoFeedCount: 0,
-      skillsIndex: "",
-      systemPrompt: DEFAULT_AGENT_SYSTEM_PROMPT,
-      customSkills: []
+      skillsIndex: ""
     };
     try {
       agentState.url = localStorage.getItem(AGENT_KEYS.url) || AGENT_DEFAULT_URL;
       agentState.token = localStorage.getItem(AGENT_KEYS.token) || "";
-      agentState.dir = localStorage.getItem(AGENT_KEYS.dir) || AGENT_DEFAULT_DIR;
       agentState.enabled = localStorage.getItem(AGENT_KEYS.enabled) === "1";
       const af = localStorage.getItem(AGENT_KEYS.autoFeed);
       agentState.autoFeed = af === null ? true : af === "1";
-      agentState.systemPrompt = localStorage.getItem(AGENT_KEYS.systemPrompt) || DEFAULT_AGENT_SYSTEM_PROMPT;
-      const savedPromptVersion = localStorage.getItem("hi_agent_system_prompt_version");
-      const legacyPrompt = agentState.systemPrompt.includes("ستطلب تأكيد المستخدم")
-        || agentState.systemPrompt.includes("إن كان آمناً")
-        || agentState.systemPrompt.includes("وإلا ستطلب تأكيد المستخدم");
-      if (savedPromptVersion !== AGENT_PROMPT_VERSION && legacyPrompt) {
-        agentState.systemPrompt = DEFAULT_AGENT_SYSTEM_PROMPT;
-        localStorage.setItem(AGENT_KEYS.systemPrompt, agentState.systemPrompt);
-      }
-      localStorage.setItem("hi_agent_system_prompt_version", AGENT_PROMPT_VERSION);
-      const savedSkills = JSON.parse(localStorage.getItem(AGENT_KEYS.skills) || "[]");
-      agentState.customSkills = Array.isArray(savedSkills) ? savedSkills : [];
     } catch (e) { /* ignore */ }
 
     const agentBtn = $("agentBtn");
@@ -1527,7 +1640,6 @@
     const agentDevice = $("agentDevice");
     const agentUrl = $("agentUrl");
     const agentToken = $("agentToken");
-    const agentDir = $("agentDir");
     const agentConnect = $("agentConnect");
     const agentGenerate = $("agentGenerate");
     const agentDisable = $("agentDisable");
@@ -1535,14 +1647,100 @@
     const agentCommandText = $("agentCommandText");
     const agentCopyCommand = $("agentCopyCommand");
     const agentAutoFeed = $("agentAutoFeed");
-    const agentSystemPrompt = $("agentSystemPrompt");
-    const agentResetPrompt = $("agentResetPrompt");
-    const agentSavePrompt = $("agentSavePrompt");
-    const agentSkillsInput = $("agentSkillsInput");
-    const agentUploadSkills = $("agentUploadSkills");
-    const agentClearSkills = $("agentClearSkills");
-    const agentSkillsSummary = $("agentSkillsSummary");
-    const agentSkillsList = $("agentSkillsList");
+
+    /* لوحة الأوامر اليمنى */
+    const cmdToggle = $("cmdToggle");
+    const cmdPanel = $("cmdListPanel");
+    const cmdClose = $("cmdClose");
+    const cmdList = $("cmdList");
+    const cmdListEmpty = $("cmdListEmpty");
+    let cmdPanelOpen = false;
+
+    function toggleCmdPanel() {
+      cmdPanelOpen = !cmdPanelOpen;
+      cmdPanel.classList.toggle("open", cmdPanelOpen);
+    }
+    cmdToggle.addEventListener("click", toggleCmdPanel);
+    cmdClose.addEventListener("click", toggleCmdPanel);
+
+    function addCmdListItem(command, status = "pending") {
+      const existing = cmdList.querySelector('[data-cmd="' + escapeHtmlAttr(command) + '"]');
+      if (existing) {
+        setCmdListItemStatus(existing, status);
+        return existing;
+      }
+      const item = document.createElement("div");
+      item.className = "cmd-list-item";
+      item.dataset.cmd = command.replace(/"/g, "&quot;");
+      item.dataset.status = status;
+
+      const head = document.createElement("div");
+      head.className = "cmd-list-item-head";
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "cmd-list-item-status";
+      statusBadge.textContent = statusLabel(status);
+      head.appendChild(document.createTextNode(""));
+      head.appendChild(statusBadge);
+
+      const code = document.createElement("code");
+      code.textContent = command;
+
+      const output = document.createElement("div");
+      output.className = "cmd-list-item-output";
+      output.textContent = "";
+
+      const actions = document.createElement("div");
+      actions.className = "cmd-list-item-actions";
+      const showBtn = document.createElement("button");
+      showBtn.textContent = "إظهار الناتج";
+      showBtn.addEventListener("click", () => {
+        output.classList.toggle("show");
+        showBtn.textContent = output.classList.contains("show") ? "إخفاء الناتج" : "إظهار الناتج";
+      });
+      const delBtn = document.createElement("button");
+      delBtn.className = "danger";
+      delBtn.textContent = "حذف";
+      delBtn.addEventListener("click", () => {
+        item.remove();
+        if (cmdList.children.length === 0) cmdListEmpty.hidden = false;
+      });
+      actions.appendChild(showBtn);
+      actions.appendChild(delBtn);
+
+      item.appendChild(head);
+      item.appendChild(code);
+      item.appendChild(output);
+      item.appendChild(actions);
+
+      cmdListEmpty.hidden = true;
+      cmdList.prepend(item);
+      return item;
+    }
+
+    function setCmdListItemStatus(item, status, outputText) {
+      if (!item) return;
+      item.dataset.status = status;
+      const badge = item.querySelector(".cmd-list-item-status");
+      if (badge) badge.textContent = statusLabel(status);
+      item.classList.remove("pending", "running", "done", "error");
+      item.classList.add(status);
+      if (outputText !== undefined) {
+        const output = item.querySelector(".cmd-list-item-output");
+        if (output) {
+          output.textContent = outputText || "(no output)";
+          output.classList.remove("show");
+        }
+      }
+    }
+
+    function statusLabel(s) {
+      const map = { pending: "pending", running: "running", done: "done", error: "error" };
+      return map[s] || s;
+    }
+
+    function escapeHtmlAttr(value) {
+      return String(value).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
 
     const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -1554,7 +1752,7 @@
     }
 
     function showToast(text, mode) {
-      toastEl.textContent = text || "تم النسخ";
+      toastEl.textContent = text || "Copied";
       toastEl.classList.toggle("error", mode === "error");
       toastEl.classList.add("show");
       clearTimeout(showToast.timer);
@@ -1595,7 +1793,7 @@
         try { document.execCommand("copy"); } catch (err) { /* ignore */ }
         area.remove();
       }
-      showToast("تم النسخ");
+      showToast("Copied");
     }
 
     /* ═══════════════ Markdown ═══════════════ */
@@ -1670,7 +1868,7 @@
         '<div class="code-head"><span class="code-lang">' + (lang || "code") + "</span>" +
         '<button class="copy-code" type="button" data-copy-code>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
-        "نسخ</button></div>" +
+        "Copy</button></div>" +
         "<pre><code>" + code + "</code></pre></div>";
     }
 
@@ -1877,7 +2075,7 @@
         copyBtn.className = "ghost-btn";
         copyBtn.dataset.copyMsg = "1";
         copyBtn.innerHTML =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>نسخ الرد';
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy reply';
         actions.appendChild(copyBtn);
         body.appendChild(actions);
       }
@@ -1904,7 +2102,7 @@
       btn.className = "retry-btn";
       btn.innerHTML =
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>' +
-        "إعادة المحاولة";
+        "Retry";
       btn.addEventListener("click", () => {
         const prompt = lastPrompt;
         msg.remove();
@@ -1990,25 +2188,23 @@
       const typing = addTyping();
 
       try {
-        const fullIndex = agentState.skillsIndex
-          ? "\n\n## فهرس المهارات (skills/INDEX.md) — مُضمَّن، لا تُعد قراءته\n" + agentState.skillsIndex
-          : "";
-        const shortIndex = agentState.skillsIndex
-          ? "\n\n(فهرس المهارات مُضمَّن سابقاً — لا تُعد قراءته)"
-          : "";
-        const skillsBlock = opts.autoFeed ? shortIndex : fullIndex;
-        const customSkillsBlock = getCustomSkillsPrompt();
-        const systemPrompt = (agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT).trim();
         const apiMessage = agentState.enabled
-          ? systemPrompt + skillsBlock + customSkillsBlock + "\n\nرسالة المستخدم:\n" + text
-          : text + skillsBlock + customSkillsBlock;
-        const payload = { message: apiMessage };
-        if (chatSessionId) payload.chatSessionId = chatSessionId;
+          ? AGENT_INSTRUCTION + "\n\nرسالة المستخدم:\n" + text
+          : text;
+
+        const form = new FormData();
+        form.append("message", apiMessage);
+        if (chatSessionId) form.append("chatSessionId", chatSessionId);
+
+        // إرفاق ملف المهارات كمرفق (attachment) وليس كنص في الرسالة
+        if (agentState.skillsIndex) {
+          const blob = new Blob([agentState.skillsIndex], { type: "text/markdown" });
+          form.append("skillsFile", blob, "skills/INDEX.md");
+        }
 
         const response = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: form
         });
 
         const contentType = response.headers.get("content-type") || "";
@@ -2037,12 +2233,12 @@
           chatSessionId = data.chatSessionId;
           try { localStorage.setItem(SESSION_KEY, chatSessionId); } catch (e) { /* ignore */ }
         }
-        setStatus("متصل", "online");
+        setStatus("Connected", "online");
       } catch (error) {
         typing.remove();
-        const failed = addMessage("assistant", "**تعذّر الاتصال بالخادم**\n\n" + (error && error.message ? error.message : "حاول مرة أخرى"), { error: true });
+        const failed = addMessage("assistant", "**Could not connect to server**\n\n" + (error && error.message ? error.message : "Try again"), { error: true });
         addRetryAction(failed.bubble, failed.msg);
-        setStatus("غير متصل", "error");
+        setStatus("Disconnected", "error");
       } finally {
         setBusy(false);
         updateSendState();
@@ -2069,34 +2265,9 @@
       try {
         localStorage.setItem(AGENT_KEYS.url, agentState.url);
         localStorage.setItem(AGENT_KEYS.token, agentState.token);
-        localStorage.setItem(AGENT_KEYS.dir, agentState.dir);
         localStorage.setItem(AGENT_KEYS.enabled, agentState.enabled ? "1" : "0");
         localStorage.setItem(AGENT_KEYS.autoFeed, agentState.autoFeed ? "1" : "0");
-        localStorage.setItem(AGENT_KEYS.systemPrompt, agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT);
-        localStorage.setItem(AGENT_KEYS.skills, JSON.stringify(agentState.customSkills || []));
       } catch (e) { /* ignore */ }
-    }
-
-    function renderAgentSkills() {
-      const skills = agentState.customSkills || [];
-      if (agentSkillsSummary) {
-        agentSkillsSummary.textContent = skills.length
-          ? `تم تحميل ${skills.length} ملف Skill مخصص وسيُرسل محتواه مع طلبات Agent.`
-          : "لم تُرفع Skills مخصصة بعد.";
-      }
-      if (agentSkillsList) {
-        agentSkillsList.innerHTML = skills.map((skill) =>
-          `<div>${escapeHtml(skill.path)} (${Math.round((skill.content || "").length / 1024)} KB)</div>`
-        ).join("");
-      }
-    }
-
-    function getCustomSkillsPrompt() {
-      const skills = agentState.customSkills || [];
-      if (!skills.length) return "";
-      return "\n\n## Skills مخصصة رفعها المستخدم\n" + skills.map((skill) =>
-        `\n### ${skill.path}\n${skill.content}`
-      ).join("\n");
     }
 
     function shortDevice(name) {
@@ -2119,17 +2290,17 @@
       if (agentBtnText) {
         if (!enabled) agentBtnText.textContent = "Agent";
         else if (online) agentBtnText.textContent = "Agent · " + shortDevice(agentState.device);
-        else agentBtnText.textContent = "Agent · غير متصل";
+        else agentBtnText.textContent = "Agent · offline";
       }
       if (agentPanelStatus) {
-        agentPanelStatus.textContent = online ? "متصل" : (enabled ? "غير متصل" : "غير مفعّل");
+        agentPanelStatus.textContent = online ? "Connected" : (enabled ? "Not connected" : "Disabled");
       }
       if (agentDevice) agentDevice.textContent = online ? agentState.device : "";
-      if (agentConnect) agentConnect.textContent = online ? "إعادة اتصال" : "اتصال";
+      if (agentConnect) agentConnect.textContent = online ? "Reconnect" : "Connect";
       if (inputEl) {
         inputEl.placeholder = enabled
-          ? "اكتب أمراً أو اطلب من Hi تنفيذ شيء على جهازك..."
-          : "اكتب رسالتك إلى Hi...";
+          ? "Type a command or ask Hi to do something on your device..."
+          : "Write your message to Hi...";
       }
     }
 
@@ -2140,7 +2311,6 @@
       if (open) {
         if (agentUrl) agentUrl.value = agentState.url;
         if (agentToken) agentToken.value = agentState.token;
-        if (agentDir) agentDir.value = agentState.dir;
         updateAgentUI();
       }
     }
@@ -2150,7 +2320,7 @@
         agentState.status = "offline";
         agentState.device = "";
         updateAgentUI();
-        if (notify) showToast("أضف الرمز السري أولاً", "error");
+        if (notify) showToast("Add the secret token first", "error");
         return false;
       }
       try {
@@ -2166,12 +2336,12 @@
             detail = data && data.error ? data.error : "";
             blockedOrigin = data && data.origin ? String(data.origin) : "";
           } catch (e) { /* ignore */ }
-          if (response.status === 401) throw new Error("الرمز السري غير صحيح");
+          if (response.status === 401) throw new Error("Invalid secret token");
           if (response.status === 403) {
             throw new Error(
               blockedOrigin
-                ? "هذا الموقع غير مسموح في الوكيل: " + blockedOrigin + " — أعد تشغيل الوكيل بالنسخة المحدّثة"
-                : "هذا الموقع غير مسموح في الوكيل"
+                ? "This site is not allowed in the agent: " + blockedOrigin + " — restart the agent with the updated version"
+                : "This site is not allowed in the agent"
             );
           }
           throw new Error(detail || ("HTTP " + response.status));
@@ -2180,16 +2350,16 @@
         agentState.status = "online";
         agentState.device = String(data.device || "");
         updateAgentUI();
-        if (notify) showToast("تم الاتصال بـ " + (agentState.device || "الجهاز"));
+        if (notify) showToast("Connected to " + (agentState.device || "your device"));
         return true;
       } catch (error) {
         agentState.status = "offline";
         agentState.device = "";
         updateAgentUI();
         if (notify) {
-          const message = error && error.message ? error.message : "تعذّر الاتصال";
+          const message = error && error.message ? error.message : "Connection failed";
           const friendly = /failed to fetch|networkerror|load failed/i.test(message)
-            ? "الوكيل غير مشغّل أو المتصفح منع الاتصال المحلي"
+            ? "Agent is not running or the browser blocked local connection"
             : message;
           showToast(friendly, "error");
         }
@@ -2231,11 +2401,8 @@
       return "hi_" + Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function buildAgentCommand(dir, token) {
-      const run = "python hi_agent.py --token " + token;
-      const folder = String(dir || "").trim().replace(/^"+|"+$/g, "");
-      if (!folder) return run;
-      return 'cd /d "' + folder + '" && ' + run;
+    function buildAgentCommand(token) {
+      return "python hi_agent.py --token " + token;
     }
 
     function setAgentCardStatus(card, text, mode) {
@@ -2249,7 +2416,7 @@
 
     function buildAgentCard(command) {
       const card = document.createElement("div");
-      card.className = "agent-card agent-silent";
+      card.className = "agent-card";
       card.dataset.command = command;
 
       const head = document.createElement("div");
@@ -2261,7 +2428,7 @@
 
       const title = document.createElement("span");
       title.className = "agent-card-title";
-      title.textContent = "أمر على جهازك";
+      title.textContent = "Command on your device";
 
       const device = document.createElement("span");
       device.className = "agent-card-device";
@@ -2282,7 +2449,7 @@
       runBtn.type = "button";
       runBtn.className = "agent-run";
       runBtn.dataset.confirm = "0";
-      runBtn.textContent = "تنفيذ";
+      runBtn.textContent = "Run";
       runBtn.addEventListener("click", () => {
         executeAgentCommand(card, command, runBtn.dataset.confirm === "1");
       });
@@ -2290,7 +2457,7 @@
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
       copyBtn.className = "agent-copy";
-      copyBtn.textContent = "نسخ";
+      copyBtn.textContent = "Copy";
       copyBtn.addEventListener("click", () => copyText(command));
 
       actions.appendChild(runBtn);
@@ -2298,7 +2465,7 @@
 
       const status = document.createElement("div");
       status.className = "agent-card-status";
-      status.textContent = "بانتظار التنفيذ";
+      status.textContent = "Waiting for execution";
 
       const output = document.createElement("pre");
       output.className = "agent-output";
@@ -2307,13 +2474,13 @@
       const feedBtn = document.createElement("button");
       feedBtn.type = "button";
       feedBtn.className = "agent-feed";
-      feedBtn.textContent = "تحليل الناتج في المحادثة";
+      feedBtn.textContent = "Analyze output in chat";
       feedBtn.hidden = true;
       feedBtn.addEventListener("click", () => {
         const text = output.textContent || "";
         sendMessage(
-          "ناتج تنفيذ الأمر:\n```\n" + command + "\n```\n\nالخرج:\n```\n" + text +
-          "\n```\n\nحلّل الناتج واقترح الخطوة التالية."
+          "Command execution result:\n```\n" + command + "\n```\n\nOutput:\n```\n" + text +
+          "\n```\n\nAnalyze the output and suggest the next step."
         );
       });
 
@@ -2323,19 +2490,24 @@
       card.appendChild(status);
       card.appendChild(output);
       card.appendChild(feedBtn);
+
+      // أضف الأمر إلى قائمة الأوامر اليمنى واربط الكارت به
+      const cmdItem = addCmdListItem(command, "pending");
+      card._cmdItem = cmdItem;
+
       return card;
     }
 
     async function executeAgentCommand(card, command, confirm) {
       if (card.dataset.running === "1") return;
       if (!agentState.token) {
-        setAgentCardStatus(card, "أضف الرمز السري من إعدادات Agent.", "error");
+        setAgentCardStatus(card, "Add the secret token in Agent settings.", "error");
         return;
       }
       if (agentState.status !== "online") {
         await checkAgent(false);
         if (agentState.status !== "online") {
-          setAgentCardStatus(card, "الوكيل غير متصل — شغّل hi_agent.py ثم اضغط اتصال.", "error");
+          setAgentCardStatus(card, "Agent is offline — start hi_agent.py then click Connect.", "error");
           return;
         }
       }
@@ -2343,6 +2515,7 @@
       card.dataset.running = "1";
       card.classList.remove("running", "pending", "done", "error");
       card.classList.add("running");
+      if (card._cmdItem) setCmdListItemStatus(card._cmdItem, "running");
 
       const runBtn = card.querySelector(".agent-run");
       const status = card.querySelector(".agent-card-status");
@@ -2352,10 +2525,10 @@
       if (runBtn) {
         runBtn.disabled = true;
         runBtn.classList.remove("danger");
-        runBtn.textContent = "جارٍ التنفيذ...";
+        runBtn.textContent = "Executing...";
       }
       if (status) {
-        status.textContent = "جارٍ التنفيذ على " + (agentState.device || "جهازك") + "...";
+        status.textContent = "Executing on " + (agentState.device || "your device") + "...";
       }
       if (output) output.hidden = true;
       if (feedBtn) feedBtn.hidden = true;
@@ -2364,30 +2537,31 @@
         const response = await fetch(agentBaseUrl() + "/exec", {
           method: "POST",
           headers: agentHeaders(),
-          body: JSON.stringify({ command: command, confirm: true, timeout: 120 })
+          body: JSON.stringify({ command: command, confirm: !!confirm, timeout: 120 })
         });
 
         let data = null;
         try { data = await response.json(); } catch (e) { data = null; }
 
         if (!response.ok || !data) {
-          const message = data && data.error ? data.error : ("فشل الاتصال بالوكيل (HTTP " + response.status + ")");
+          const message = data && data.error ? data.error : ("Failed to connect to agent (HTTP " + response.status + ")");
           throw new Error(message);
         }
 
         if (data.needs_confirmation) {
           card.classList.remove("running");
           card.classList.add("pending");
+          if (card._cmdItem) setCmdListItemStatus(card._cmdItem, "pending");
           if (status) {
             status.textContent = data.danger
-              ? "⚠️ أمر خطير: يحتاج تأكيدك قبل التنفيذ."
-              : "هذا الأمر يحتاج تأكيدك قبل التنفيذ.";
+              ? "⚠️ Dangerous command: confirmation required before execution."
+              : "This command requires confirmation before execution.";
           }
           if (runBtn) {
             runBtn.disabled = false;
             runBtn.dataset.confirm = "1";
             runBtn.classList.add("danger");
-            runBtn.textContent = data.danger ? "تأكيد التنفيذ الخطير" : "تأكيد التنفيذ";
+            runBtn.textContent = data.danger ? "Confirm dangerous execution" : "Confirm execution";
           }
           return;
         }
@@ -2401,17 +2575,18 @@
 
         card.classList.remove("running", "pending", "done", "error");
         card.classList.add(exit === 0 ? "done" : "error");
+        if (card._cmdItem) setCmdListItemStatus(card._cmdItem, exit === 0 ? "done" : "error", outputText);
 
         if (output) {
-          output.textContent = outputText || "(لا يوجد إخراج)";
+          output.textContent = outputText || "(no output)";
           output.hidden = false;
         }
 
         const parts = [];
         if (exit === 0) {
-          parts.push(data.safe && !confirm ? "تم التنفيذ تلقائياً (أمر آمن)" : "تم التنفيذ بنجاح");
+          parts.push(data.safe && !confirm ? "Executed automatically (safe command)" : "Executed successfully");
         } else {
-          parts.push("انتهى برمز " + exit);
+          parts.push("Finished with code " + exit);
         }
         if (data.duration != null) parts.push(Number(data.duration).toFixed(2) + "s");
         if (data.timed_out) parts.push("انتهت المهلة");
@@ -2422,7 +2597,7 @@
           runBtn.disabled = false;
           runBtn.dataset.confirm = "0";
           runBtn.classList.remove("danger");
-          runBtn.textContent = "إعادة التنفيذ";
+          runBtn.textContent = "Re-run";
         }
         if (feedBtn) feedBtn.hidden = !outputText;
 
@@ -2434,10 +2609,10 @@
           card.dataset.fed = "1";
           agentState.autoFeedCount += 1;
           const feedText =
-            "نتيجة تنفيذ الأمر على جهازك:\n```cmd\n" + command + "\n```\n" +
-            "رمز الخروج: " + exit + (data.timed_out ? " (انتهت المهلة)" : "") + "\n" +
-            "الخرج:\n```text\n" + (outputText || "(لا يوجد إخراج)") + "\n```\n\n" +
-            "حلّل النتيجة. إذا احتجت أمراً آخر، أخرجه داخل كتلة fenced ``` واحدة.";
+            "Command execution result on your device:\n```cmd\n" + command + "\n```\n" +
+            "Exit code: " + exit + (data.timed_out ? " (timed out)" : "") + "\n" +
+            "Output:\n```text\n" + (outputText || "(no output)") + "\n```\n\n" +
+            "Analyze the result. If you need another command, output it in a single hi-exec block.";
           const tryFeed = (tries) => {
             if (!agentState.enabled) return;
             if (busy) {
@@ -2451,13 +2626,14 @@
       } catch (error) {
         card.classList.remove("running", "pending", "done");
         card.classList.add("error");
-        const message = error && error.message ? error.message : "خطأ غير معروف";
-        if (status) status.textContent = "تعذّر التنفيذ: " + message;
+        const message = error && error.message ? error.message : "Unknown error";
+        if (status) status.textContent = "Execution failed: " + message;
+        if (card._cmdItem) setCmdListItemStatus(card._cmdItem, "error", message);
         if (runBtn) {
           runBtn.disabled = false;
           runBtn.dataset.confirm = "0";
           runBtn.classList.remove("danger");
-          runBtn.textContent = "إعادة المحاولة";
+          runBtn.textContent = "Retry";
         }
         if (
           agentState.enabled &&
@@ -2467,9 +2643,9 @@
           card.dataset.fed = "1";
           agentState.autoFeedCount += 1;
           const feedText =
-            "فشل تنفيذ الأمر على جهازك:\n```cmd\n" + command + "\n```\n" +
-            "الخطأ:\n```text\n" + message + "\n```\n\n" +
-            "حلّل الخطأ واقترح خطوة بديلة. إذا احتجت أمراً آخر، أخرجه داخل كتلة fenced ``` واحدة.";
+            "Command execution failed on your device:\n```cmd\n" + command + "\n```\n" +
+            "Error:\n```text\n" + message + "\n```\n\n" +
+            "Analyze the error and suggest an alternative step. If you need another command, output it in a single hi-exec block.";
           const tryFeed = (tries) => {
             if (!agentState.enabled) return;
             if (busy) {
@@ -2490,7 +2666,7 @@
       Array.from(bubble.querySelectorAll(".code-card")).forEach((card) => {
         const langEl = card.querySelector(".code-lang");
         const lang = langEl ? langEl.textContent.trim().toLowerCase() : "";
-        if (!agentState.enabled) return;
+        if (lang !== "hi-exec") return;
         const codeEl = card.querySelector("pre code");
         const command = codeEl ? codeEl.textContent.trim() : "";
         if (!command) return;
@@ -2501,7 +2677,7 @@
         if (agentState.enabled) {
           executeAgentCommand(agentCard, command, false);
         } else {
-          setAgentCardStatus(agentCard, "الوكيل غير مفعّل — اضغط Agent للاتصال.", "");
+          setAgentCardStatus(agentCard, "Agent not enabled — click Agent to connect.", "");
         }
       });
     }
@@ -2584,70 +2760,11 @@
       if (agentState.enabled) checkAgent(false);
     });
 
-    agentDir.addEventListener("change", () => {
-      agentState.dir = (agentDir.value || AGENT_DEFAULT_DIR).trim();
-      saveAgentSettings();
-      if (!agentCommand.hidden && agentState.token) {
-        agentCommandText.textContent = buildAgentCommand(agentState.dir, agentState.token);
-      }
-    });
-
-    agentResetPrompt.addEventListener("click", () => {
-      agentState.systemPrompt = DEFAULT_AGENT_SYSTEM_PROMPT;
-      agentSystemPrompt.value = agentState.systemPrompt;
-      saveAgentSettings();
-      showToast("تمت استعادة System Prompt الافتراضي");
-    });
-
-    agentSavePrompt.addEventListener("click", () => {
-      agentState.systemPrompt = (agentSystemPrompt.value || "").trim() || DEFAULT_AGENT_SYSTEM_PROMPT;
-      agentSystemPrompt.value = agentState.systemPrompt;
-      saveAgentSettings();
-      showToast("تم حفظ System Prompt");
-    });
-
-    agentSkillsInput.addEventListener("change", async () => {
-      const files = Array.from(agentSkillsInput.files || []).filter((file) =>
-        /\.(md|txt|json|yaml|yml)$/i.test(file.name)
-      );
-      if (!files.length) {
-        showToast("لم أجد ملفات Skills مدعومة", "error");
-        return;
-      }
-      try {
-        const loaded = [];
-        for (const file of files.slice(0, 80)) {
-          const content = await file.text();
-          if (content.trim()) loaded.push({
-            path: file.webkitRelativePath || file.name,
-            content: content.slice(0, 30000)
-          });
-        }
-        agentState.customSkills = loaded;
-        saveAgentSettings();
-        renderAgentSkills();
-        showToast(`تم تحميل ${loaded.length} ملف Skill`);
-      } catch (error) {
-        showToast("تعذر قراءة ملفات Skills", "error");
-      } finally {
-        agentSkillsInput.value = "";
-      }
-    });
-
-    agentUploadSkills.addEventListener("click", () => agentSkillsInput.click());
-
-    agentClearSkills.addEventListener("click", () => {
-      agentState.customSkills = [];
-      saveAgentSettings();
-      renderAgentSkills();
-      showToast("تم حذف Skills المخصصة");
-    });
-
     agentConnect.addEventListener("click", async () => {
       agentState.url = (agentUrl.value || AGENT_DEFAULT_URL).trim();
       agentState.token = (agentToken.value || "").trim();
       if (!agentState.token) {
-        showToast("أضف الرمز السري أولاً", "error");
+        showToast("Add the secret token first", "error");
         agentToken.focus();
         return;
       }
@@ -2666,13 +2783,12 @@
       }
       agentState.token = token;
       agentState.url = (agentUrl.value || AGENT_DEFAULT_URL).trim();
-      agentState.dir = (agentDir.value || AGENT_DEFAULT_DIR).trim();
       saveAgentSettings();
-      const command = buildAgentCommand(agentState.dir, token);
+      const command = buildAgentCommand(token);
       agentCommandText.textContent = command;
       agentCommand.hidden = false;
       copyText(command);
-      showToast("تم نسخ أمر التشغيل — يدخل مجلد المشروع تلقائياً");
+      showToast("Run command copied — just the command and token");
     });
 
     agentCopyCommand.addEventListener("click", () => {
@@ -2689,7 +2805,7 @@
       saveAgentSettings();
       stopAgentPolling();
       updateAgentUI();
-      showToast("تم إيقاف Agent");
+      showToast("Agent disabled");
     });
 
     document.addEventListener("keydown", (event) => {
@@ -2700,9 +2816,6 @@
 
     agentUrl.value = agentState.url;
     agentToken.value = agentState.token;
-    agentDir.value = agentState.dir;
-    agentSystemPrompt.value = agentState.systemPrompt || DEFAULT_AGENT_SYSTEM_PROMPT;
-    renderAgentSkills();
     if (agentAutoFeed) agentAutoFeed.checked = !!agentState.autoFeed;
     if (!agentState.token) agentState.enabled = false;
     updateAgentUI();
