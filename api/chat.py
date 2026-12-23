@@ -809,13 +809,21 @@ def _attach_skills(session_id: str, skills: list, cache: dict, started: float) -
     return [file_id]
 
 
-def ask(message: str, chat_session_id: str | None = None, skills=None) -> dict:
+def ask(message: str, chat_session_id: str | None = None, skills=None, skills_file_content=None) -> dict:
     """تنفيذ الطلب مع تجنّب صامت للتحقق البشري وإعادة محاولة تلقائية."""
     message = (message or "").strip()
     if not message:
         raise DeepSeekError("الرسالة فارغة")
 
-    skills = _clean_skills(skills)
+    # إذا أُرسل محتوى ملف المهارات كمرفق من الواجهة، استخدمه مباشرة بدلاً من قراءة من نظام الملفات
+    if skills_file_content:
+        skills = [{
+            "name": "INDEX",
+            "file": "skills/INDEX.md",
+            "content": skills_file_content,
+        }]
+    else:
+        skills = _clean_skills(skills)
     upload_cache: dict = {}
     session = str(chat_session_id or "")
     started = time.monotonic()
