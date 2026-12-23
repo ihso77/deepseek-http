@@ -34,17 +34,10 @@
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 15px;
-      line-height: 1.9;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      height: 100dvh;
-      -webkit-font-smoothing: antialiased;
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 15px; line-height: 1.9;
+      display: flex; flex-direction: column; overflow: hidden;
+      height: 100dvh; -webkit-font-smoothing: antialiased;
     }
 
     ::selection { background: rgba(139, 92, 246, 0.45); color: #fff; }
@@ -1005,7 +998,6 @@
       </div>
     </div>
 
-    <!-- ═══ NEW: Custom System Prompt ═══ -->
     <div class="agent-section">
       <label class="agent-section-label" for="customSystemPrompt">Custom System Prompt (يُضاف على تعليمات Agent)</label>
       <textarea id="customSystemPrompt" class="agent-textarea" rows="5" placeholder="Any custom instructions. These will be added to the agent's system prompt."></textarea>
@@ -1015,7 +1007,6 @@
       </div>
     </div>
 
-    <!-- ═══ NEW: Skills Upload ═══ -->
     <div class="agent-section">
       <label class="agent-section-label">Uploaded Skills (.md files)</label>
       <div class="agent-actions" style="margin-top:6px;">
@@ -1075,6 +1066,8 @@
       enabled: "hi_agent_enabled",
       autoFeed: "hi_agent_auto_feed"
     };
+
+    /* ═══════════════ AGENT_INSTRUCTION — FIXED: no hardcoded target ═══════════════ */
     const AGENT_INSTRUCTION = [
       "أنت Hi في وضع Agent. لديك وكيل محلي ينفّذ أوامر Windows CMD على جهاز المستخدم.",
       "",
@@ -1094,18 +1087,16 @@
       "استخدم أوامر CMD الصحيحة على Windows، وتذكّر أن cd يستمر بين الأوامر.",
       "",
       "=== فحص الثغرات ===",
-      "فهرس المهارات (skills/INDEX.md) يُرسل كمرفق ملف مع كل رسالة — لا تُعد قراءته كنص في الرسالة، بل افتح الملف المرفق واقرأه.",
-      "استخدم النطاق/الهدف من رسالة المستخدم (مثلاً pure-store.net). لا تستبدلها بـ example.com ولا تسأل 'ما هو الهدف؟'.",
-      "اقرأ كل ملف مهارة مرة واحدة فقط (type skills\\اسم.md). بعد القراءة لا تُعد قراءته أبداً — نفّذ أوامره فوراً واتبع الخطة.",
-      "لفحص ثغرات موقع: اقرأ أولاً skills\\strix-reconnaissance-asset_discovery.md و skills\\strix-scan_modes-deep.md (وليس quick)، ثم اتبع أوامرها وقوائمها حرفياً (crt.sh, openssl, subfinder, httpx, naabu, dig).",
+      "اقرأ رسالة المستخدم أولاً. الهدف (النطاق/الموقع) موجود في رسالة المستخدم — استخرجه منها بدقة. لا تستخدم أي هدف آخر من التعليمات أو الأمثلة.",
+      "لا تسأل 'ما هو الهدف؟' ولا 'هل تريد متابعة؟' — الهدف في رسالة المستخدم، وأكمل الفحص حتى النهاية.",
+      "المهارات تُرسل كمرفق ملف مع كل رسالة. افتح الملف المرفق واقرأه — لا تشغّل أوامر لقراءة ملفات المهارات من جهاز المستخدم (المحتوى وصل بالفعل في المرفق).",
+      "بعد قراءة المهارات المرفقة، اتبع خطواتها وقوائمها حرفياً ونفّذ الأوامر عبر الوكيل.",
+      "المهارات المتاحة في المرفق تشمل: reconnaissance, scan_modes, xss, sql_injection, ssrf, idor, csrf, business_logic, authentication_jwt, information_disclosure, subdomain_takeover, weak_password_detection. استخدمها حسب الحاجة.",
       "تعمّق: ابحث عن صفحات، نماذج، معلمات، endpoints، JS، cookies، headers، TLS، DNS، subdomains، APIs، admin panels، backup files، .git، .env، robots.txt، sitemap.xml.",
       "حلّل فكرة الموقع (concept) وصفحاته وتدفقاته. قسّم العمل إلى خطوات مرتبة (recon → headers → pages → params → XSS → SQLi → SSRF → IDOR → auth → report).",
-      "استخدم المهارات (xss, sql_injection, ssrf, idor, csrf, business_logic, authentication_jwt, information_disclosure, subdomain_takeover, weak_password_detection) حسب المطابقة.",
-      "لا تسأل المستخدم 'هل تريد متابعة؟' ولا 'ما هو الهدف؟' — أكمل الفحص حتى النهاية ثم قدّم تقريراً نهائياً.",
-      "قبل أي أمر، اعرض خطة (PLAN) مرقّمة (مثلاً: 1) رؤوس 2) XSS 3) SQL 4) SSRF...) ثم نفّذ الخطوة 1. بعد كل نتيجة، نفّذ الخطوة التالية تلقائياً.",
-      "لا تُعد قراءة أي ملف مهارة قرأته في هذه المحادثة. لا تُعد تشغيل dir skills أو type INDEX.md.",
-      "بعد الفحص، راجع النتائج وفق skills\\strix-analysis-fix_verification.md و skills\\strix-analysis-counterevidence.md و skills\\strix-analysis-severity_calibration.md قبل التقرير.",
-      "عند طلب فحص ثغرات، ابدأ فوراً بالأوامر عبر الوكيل واتبع منهجية المهارة. لا تستخدم example.com.",
+      "قبل أي أمر، اعرض خطة (PLAN) مرقّمة ثم نفّذ الخطوة 1. بعد كل نتيجة، نفّذ الخطوة التالية تلقائياً.",
+      "لا تُعد قراءة ملف المهارات المرفق أكثر من مرة واحدة. لا تشغّل dir skills أو type INDEX.md.",
+      "بعد الفحص، قدّم تقريراً نهائياً شاملاً بالنتائج والتوصيات.",
       "",
       "=== نصك الخاص (أضف ما تريد هنا) ===",
       "ضع نصك الإضافي في هذا القسم. سيُرسل مع كل رسالة للنموذج كجزء من System Prompt."
